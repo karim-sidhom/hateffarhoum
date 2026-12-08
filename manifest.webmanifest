@@ -1,12 +1,11 @@
 {
-  "name": "Génie",
-  "short_name": "Génie",
+  "name": "Messagerie",
+  "short_name": "Messagerie",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#000000",
-  "theme_color": "#1a1406",
+  "background_color": "#0a1352",
+  "theme_color": "#0d1a6e",
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
     {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
