@@ -229,15 +229,6 @@ button{font-family:inherit}
 <div id="grpAudio" style="display:none"></div>
 
 <script>
-/* Diagnostic : toute erreur JavaScript s'affiche en rouge en haut de l'écran */
-window.addEventListener('error',function(e){
-  try{ var b=document.getElementById('dbgBar'); if(!b){ b=document.createElement('div'); b.id='dbgBar';
-    b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#c00;color:#fff;font:13px monospace;padding:6px;white-space:pre-wrap';
-    document.body.appendChild(b); }
-    b.textContent+='⚠️ '+(e.message||'erreur')+' (ligne '+(e.lineno||'?')+')\n'; }catch(x){}
-});
-</script>
-<script>
 /* =========================================================
    Annexe messagerie : même base (ala_store) et mêmes protocoles
    que la page principale -> les deux applications se parlent.
@@ -246,19 +237,9 @@ var $=function(i){ return document.getElementById(i); };
 var HOST='dpmgtuhgwmnuhefwatbf.supabase.co', KEY='sb_publishable_cmj3m3go11BMP07E6SLUSw_Aw-c4R2U';
 var REST='https://'+HOST+'/rest/v1/ala_store';
 var HJ={apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'};
-
-/* ----- Serveurs ICE : STUN gratuits + TURN Cloudflare (identifiants temporaires fournis par le Worker) ----- */
-var TURN_URL='https://turn-farhoum.TONPSEUDO.workers.dev';   /* <-- remplace par l'adresse de ton Worker */
-window.__ice={iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}]};
-function loadIce(){
-  if(!/^https:\/\/[^\s']+$/.test(TURN_URL)||TURN_URL.indexOf('TONPSEUDO')>=0) return;
-  fetch(TURN_URL,{cache:'no-store'})
-    .then(function(r){ return r.ok?r.json():null; })
-    .then(function(d){ if(d&&Array.isArray(d.iceServers)&&d.iceServers.length) window.__ice={iceServers:d.iceServers}; })
-    .catch(function(){});
-}
-loadIce(); setInterval(loadIce,3*3600000);
-document.addEventListener('visibilitychange',function(){ if(!document.hidden) loadIce(); });
+/* Relais Cloudflare EN PLUS des anciens (rien n'est retiré). Laisser vide = page identique à l'original. */
+var TURN_URL='';
+(function(){ if(!TURN_URL) return; function L(){ try{ fetch(TURN_URL,{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(d){ if(d&&d.iceServers&&d.iceServers.length) window.__cfIce=d.iceServers; }).catch(function(){}); }catch(e){} } L(); setInterval(L,3*3600000); })();
 
 /* ----- identité de l'appareil (même clé que la page principale) ----- */
 var DEV='';
@@ -353,26 +334,21 @@ async function pairPush(){
       body:JSON.stringify([{kind:'pair',key:pairCode+'-'+PID,data:d,updated_at:new Date().toISOString()}])});
   }catch(e){}
 }
-var lastSeen={};
 async function pairPoll(){
   if(!pairCode) return;
   try{
     var r=await fetch(REST+'?kind=eq.pair&key=like.'+encodeURIComponent(pairCode+'-*')+'&select=key,data&limit=200',{headers:{apikey:KEY},cache:'no-store'});
-    if(!r.ok){ var et=''; try{ et=(await r.text()).slice(0,120); }catch(x){} showStatus('ERR '+r.status); toast('Supabase ERR '+r.status+' : '+et,8000); return; }
+    if(!r.ok){ showStatus('ERR '+r.status); return; }
     var rows=await r.json(), now=Date.now(), byDev={};
     rows.forEach(function(x){
-      var d=x.data; if(!d||!d.dev) return;
-      /* présence indépendante de l'heure du téléphone : un appareil est "en ligne" si son signal a changé récemment chez nous */
-      var ls=lastSeen[x.key];
-      if(!ls||ls.t!==d.t){ ls=lastSeen[x.key]={t:d.t,at:(ls||Math.abs(now-(d.t||0))<90000)?now:0}; }
-      if(now-ls.at>45000) return;
+      var d=x.data; if(!d||!d.dev||(d.t&&now-d.t>90000)) return;
       if(d.dev===DEV) return;
       byDev[d.dev]={dev:d.dev,name:String(d.name||'').trim(),room:!!d.room,av:String(d.av||''),avatar:''};
     });
     members=Object.keys(byDev).map(function(k){ return byDev[k]; }).sort(function(a,b){ return a.name.localeCompare(b.name); });
     members.forEach(function(m){ var c=avCache[m.dev]; if(m.av){ if(c&&c.v===m.av) m.avatar=c.a; else fetchAvatar(m.dev,m.av); } });
     renderList(); showStatus(); if(window.roomUpdate) window.roomUpdate(members);
-  }catch(e){ showStatus('réseau'); toast('Supabase injoignable : '+(e&&e.message||e),8000); }
+  }catch(e){ showStatus('réseau'); }
 }
 function startPairing(){
   pushAvatar(); pairPush(); pairPoll();
@@ -566,6 +542,15 @@ function startPairing(){
 /* =================== 3. Appels audio / vidéo (WebRTC) =================== */
 (function(){
   var WSU='wss://'+HOST+'/realtime/v1/websocket?apikey='+KEY+'&vsn=1.0.0';
+  var TURN_U='41ff6f6b6d91f4df7419d15d', TURN_C='pPDMSQHTQgybwi/B';
+  var ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.relay.metered.ca:80'},
+    {urls:'turn:global.relay.metered.ca:80',username:TURN_U,credential:TURN_C},
+    {urls:'turn:global.relay.metered.ca:80?transport=tcp',username:TURN_U,credential:TURN_C},
+    {urls:'turn:global.relay.metered.ca:443',username:TURN_U,credential:TURN_C},
+    {urls:'turns:global.relay.metered.ca:443?transport=tcp',username:TURN_U,credential:TURN_C},
+    {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+    {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+    {urls:'turns:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]};
   function me(){ return DEV; }
   function san(x){ return String(x).replace(/[^A-Za-z0-9_-]/g,'_'); }
   function uid(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); }
@@ -777,7 +762,7 @@ function startPairing(){
 
   /* WebRTC */
   function mkPc(){
-    var pc=S.pc=new RTCPeerConnection(window.__ice);
+    var pc=S.pc=new RTCPeerConnection(window.__cfIce?{iceServers:ICE.iceServers.concat(window.__cfIce)}:ICE);
     if(S.stream) S.stream.getTracks().forEach(function(t){ pc.addTrack(t,S.stream); });
     var hasA=!!(S.stream&&S.stream.getAudioTracks().length), hasV=!!(S.stream&&S.stream.getVideoTracks().length);
     if(!hasA){ try{ pc.addTransceiver('audio',{direction:'recvonly'}); }catch(e){} }
@@ -817,6 +802,15 @@ function startPairing(){
 /* =================== 4. Salon : tout le monde parle ensemble (audio, WebRTC maillé) =================== */
 (function(){
   var WSU='wss://'+HOST+'/realtime/v1/websocket?apikey='+KEY+'&vsn=1.0.0';
+  var TURN_U='41ff6f6b6d91f4df7419d15d', TURN_C='pPDMSQHTQgybwi/B';
+  var ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},
+    {urls:'turn:global.relay.metered.ca:80',username:TURN_U,credential:TURN_C},
+    {urls:'turn:global.relay.metered.ca:80?transport=tcp',username:TURN_U,credential:TURN_C},
+    {urls:'turn:global.relay.metered.ca:443',username:TURN_U,credential:TURN_C},
+    {urls:'turns:global.relay.metered.ca:443?transport=tcp',username:TURN_U,credential:TURN_C},
+    {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+    {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+    {urls:'turns:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]};
   var ch=null, stream=null, peers={}, joined=false, muted=false, ref=0, helloTimers=[], others=[];
 
   function GChan(name,onmsg){
@@ -867,7 +861,7 @@ function startPairing(){
     try{ p.audio.srcObject=null; p.audio.remove(); }catch(e){} render();
   }
   function mkPeer(id,name){
-    var pc=new RTCPeerConnection(window.__ice), au=document.createElement('audio'); au.autoplay=true; au.setAttribute('playsinline',''); $('grpAudio').appendChild(au);
+    var pc=new RTCPeerConnection(window.__cfIce?{iceServers:ICE.iceServers.concat(window.__cfIce)}:ICE), au=document.createElement('audio'); au.autoplay=true; au.setAttribute('playsinline',''); $('grpAudio').appendChild(au);
     var p=peers[id]={pc:pc,name:name||'',pend:[],audio:au,ok:false,dt:null};
     if(stream) stream.getTracks().forEach(function(t){ pc.addTrack(t,stream); });
     pc.onicecandidate=function(e){ if(e.candidate) send({t:'ice',to:id,c:e.candidate.toJSON?e.candidate.toJSON():e.candidate}); };
