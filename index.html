@@ -96,6 +96,11 @@ button{font-family:inherit}
 .bx .no{background:rgba(255,255,255,.14);color:#fff}
 .bx .gold{background:linear-gradient(160deg,var(--gold2),#c79a1c);color:#2a2000;width:100%}
 #setup{z-index:100004}
+#lordBox{z-index:100006}
+#lordBox .bx{text-align:center}
+#lordBox h2{margin:0 0 2px;font-size:20px;color:var(--gold2)}
+#lordBox p{margin:2px 0 10px;font-size:13px}
+#lordBox .gold{width:auto;flex:1}
 #setup .bx{text-align:center}
 #setup h2{margin:0;font-size:18px}
 #setup p{margin:2px 0 10px;opacity:.75;font-size:13px}
@@ -196,6 +201,14 @@ button{font-family:inherit}
   <div class="row"><button class="gold" id="inOk">Entrer · دخول</button></div>
 </div></div>
 
+<!-- Accès LORD : demandé quand le nom est « LORD SIDHOM I » -->
+<div id="lordBox" class="ov"><div class="bx">
+  <h2>👑 T'es le LORD ?</h2><p>Prouve-le · أثبت ذلك</p>
+  <input id="lordPw" type="password" autocomplete="off" placeholder="Mot de passe">
+  <p id="lordErr" style="color:#ff5b5b;display:none">❌ Mauvais mot de passe</p>
+  <div class="row"><button type="button" id="lordNo" class="no">Annuler</button><button class="gold" type="button" id="lordOk">Valider</button></div>
+</div></div>
+
 <!-- Envoi : message, vocal, photo, vidéo courte -->
 <div id="qmSend" class="ov"><div class="bx">
   <b id="qmTo"></b>
@@ -234,6 +247,11 @@ button{font-family:inherit}
    que la page principale -> les deux applications se parlent.
    ========================================================= */
 var $=function(i){ return document.getElementById(i); };
+/* ----- Mode LORD : aucune limite (valable sur tous les canaux de cet appareil) ----- */
+var LORD_NAME='LORD SIDHOM I', LORD_PW='arnouba32';
+function isLordName(n){ return String(n||'').trim().replace(/\s+/g,' ').toUpperCase()===LORD_NAME; }
+function isLord(){ try{ return localStorage.getItem('shk_lord')==='1'; }catch(e){ return false; } }
+function setLord(v){ try{ if(v) localStorage.setItem('shk_lord','1'); else localStorage.removeItem('shk_lord'); }catch(e){} }
 var HOST='dpmgtuhgwmnuhefwatbf.supabase.co', KEY='sb_publishable_cmj3m3go11BMP07E6SLUSw_Aw-c4R2U';
 var REST='https://'+HOST+'/rest/v1/ala_store';
 var HJ={apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'};
@@ -372,9 +390,23 @@ function mapLink(){
   $('inName').value=sn; $('inCode').value=sc;
   function open(){ $('setup').style.display='flex'; setTimeout(function(){ try{ ($('inName').value?$('inCode'):$('inName')).focus(); }catch(e){} },100); }
   var started=false;
+  /* fenêtre « T'es le LORD ? » */
+  function askLord(done){
+    $('lordPw').value=''; $('lordErr').style.display='none'; $('lordBox').style.display='flex';
+    setTimeout(function(){ try{ $('lordPw').focus(); }catch(e){} },100);
+    function check(){
+      if($('lordPw').value===LORD_PW){ $('lordBox').style.display='none'; setLord(true); done(); toast('👑 Bienvenue LORD – aucune limite',3000); }
+      else { $('lordErr').style.display='block'; $('lordPw').value=''; $('lordPw').focus(); }
+    }
+    $('lordOk').onclick=check;
+    $('lordPw').onkeydown=function(e){ if(e.key==='Enter') check(); };
+    $('lordNo').onclick=function(){ $('lordBox').style.display='none'; $('inName').focus(); };
+  }
   function ok(){
     var n=$('inName').value.trim().slice(0,20), c=clean($('inCode').value);
     if(!n){ $('inName').focus(); return; } if(!c){ $('inCode').focus(); return; }
+    if(isLordName(n)){ if(!isLord()){ askLord(ok); return; } }
+    else if(isLord()) setLord(false);
     try{ localStorage.setItem('pair_name',n); localStorage.setItem('pair_code',c); if(myAvatar) localStorage.setItem('pair_avatar',myAvatar); else localStorage.removeItem('pair_avatar'); }catch(e){}
     var changed=(c!==pairCode); pairName=n; pairCode=c; $('setup').style.display='none'; mapLink();
     if(changed){ members=[]; listKey=''; renderList(); }
@@ -576,7 +608,7 @@ function mapLink(){
   var VQ={d:vqDay(),s:0}, vqSrvT=0;
   try{ var _q=JSON.parse(localStorage.getItem('vc_quota')||'null'); if(_q&&_q.d===VQ.d) VQ.s=+_q.s||0; }catch(e){}
   function vqUsed(){ if(VQ.d!==vqDay()){ VQ={d:vqDay(),s:0}; } return VQ.s; }
-  function vqLeft(){ return Math.max(0,VQ_MAX-vqUsed()); }
+  function vqLeft(){ if(isLord()||S.lordCall) return Infinity; return Math.max(0,VQ_MAX-vqUsed()); }
   function vqSave(force){
     try{ localStorage.setItem('vc_quota',JSON.stringify(VQ)); }catch(e){}
     var now=Date.now(); if(!force&&now-vqSrvT<10000) return; vqSrvT=now;
@@ -654,9 +686,9 @@ function mapLink(){
   /* interface */
   function btn(cls,txt,fn){ var b=document.createElement('button'); b.type='button'; b.className=cls; b.textContent=txt; b.onclick=fn; return b; }
   function timeTxt(){ var s=Math.floor((Date.now()-S.t0)/1000); return ('0'+Math.floor(s/60)).slice(-2)+':'+('0'+(s%60)).slice(-2); }
-  function liveTxt(){ return S.video?(timeTxt()+'  ⏳'+mmss(vqLeft())):timeTxt(); }
+  function liveTxt(){ return S.video?(timeTxt()+((isLord()||S.lordCall)?'  👑 ∞':'  ⏳'+mmss(vqLeft()))):timeTxt(); }
   /* décompte de la vidéo pendant l'appel ; raccroche automatiquement à 0 */
-  function vqAdd(){ if(S.st!=='live'||!S.video) return; var now=Date.now(), dt=(now-(S.vqT||now))/1000; S.vqT=now; if(dt>0&&dt<30){ vqUsed(); VQ.s+=dt; vqSave(); } }
+  function vqAdd(){ if(S.st!=='live'||!S.video||isLord()||S.lordCall) return; var now=Date.now(), dt=(now-(S.vqT||now))/1000; S.vqT=now; if(dt>0&&dt<30){ vqUsed(); VQ.s+=dt; vqSave(); } }
   function vqTick(){
     if(S.st!=='live'||!S.video) return;
     vqAdd();
@@ -768,7 +800,7 @@ function mapLink(){
     S.video=r.video; S.hasCam=r.video; S.note=noMic?'(بدون ميكروفون / sans micro)':((video&&!r.video)?'(caméra indisponible)':'');
     $('vcLocal').srcObject=r.video?r.stream:null;
     S.chan=Chan(dev,onSig); ui(); takeWL(); ringStart('out');
-    var ring=function(){ tx(dev,{t:'ring',name:S.myName,v:S.video?1:0}); };
+    var ring=function(){ tx(dev,{t:'ring',name:S.myName,v:S.video?1:0,lord:isLord()?1:0}); };
     ring(); S.resend=setInterval(ring,3000);
   };
 
@@ -785,7 +817,7 @@ function mapLink(){
     if(S.st!=='ringing'){ late=true; if(r.stream) r.stream.getTracks().forEach(function(t){ t.stop(); }); return; }
     clearTimeout(S.tmo); S.stream=r.stream; S.hasCam=r.video; $('vcLocal').srcObject=r.video?r.stream:null; S.st='connecting'; ui(); takeWL();
     if(S.vqNo){ tx(S.peer,{t:'novid'}); toast(VQ_MSG+' – 📞 audio',4000); }
-    tx(S.peer,{t:'accept'});
+    tx(S.peer,{t:'accept',lord:isLord()?1:0});
   }
 
   function onSig(o){
@@ -793,7 +825,7 @@ function mapLink(){
     if(seen[o.i]) return; seen[o.i]=1; if(++seenN>3000){ seen={}; seenN=0; seen[o.i]=1; }
     if(o.t==='ring'){
       if(S.st!=='idle'){ if(o.sid!==S.sid) tx(o.from,{t:'busy',sid:o.sid},perm); return; }
-      S.st='ringing'; S.role='callee'; S.peer=o.from; S.sid=o.sid; S.name=String(o.name||'').trim(); S.chan=perm; S.video=!!o.v;
+      S.st='ringing'; S.role='callee'; S.peer=o.from; S.sid=o.sid; S.name=String(o.name||'').trim(); S.chan=perm; S.video=!!o.v; S.lordCall=!!o.lord;
       if(S.video&&vqLeft()<=0){ S.video=false; S.vqNo=1; }
       if(AUTO_ANSWER){ ui(); var _sid=o.sid; setTimeout(function(){ if(S.st==='ringing'&&S.sid===_sid) accept(); },400); }
       else { ringStart('in'); ui(); }
@@ -801,7 +833,7 @@ function mapLink(){
     }
     if(o.sid!==S.sid||o.from!==S.peer||S.st==='idle') return;
     switch(o.t){
-      case 'accept': if(S.role==='caller'&&S.st==='calling'){ ringStop(); clearInterval(S.resend); clearTimeout(S.tmo); S.st='connecting'; ui(); startOffer(); } break;
+      case 'accept': if(S.role==='caller'&&S.st==='calling'){ if(o.lord) S.lordCall=true; ringStop(); clearInterval(S.resend); clearTimeout(S.tmo); S.st='connecting'; ui(); startOffer(); } break;
       case 'decline': cleanup('📵 تم الرفض / Appel refusé'); break;
       case 'busy': cleanup('📵 الخط مشغول / Occupé'); break;
       case 'cancel': cleanup('📵 مكالمة فائتة / Appel manqué'); break;
