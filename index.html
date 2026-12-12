@@ -164,6 +164,12 @@ button{font-family:inherit}
 @keyframes vcRing{0%,100%{box-shadow:0 0 0 0 #2ee66bcc,0 10px 32px rgba(0,0,0,.6)}50%{box-shadow:0 0 0 14px #2ee66b00,0 10px 32px rgba(0,0,0,.6)}}
 #vcWho{font:700 17px/1.35 system-ui,sans-serif;color:#d4af37;word-break:break-word}
 #vcSub{margin:4px 0 12px;font-size:14px;line-height:1.4;min-height:20px}
+#vcRec{display:none;margin:-4px 0 10px;text-align:center;font-size:13px;line-height:1.4}
+#vcRec .rdot{color:#ff4d4d;font-weight:800}
+#vcRec .rb{display:flex;gap:8px;margin-top:6px}
+#vcRec .rb button{flex:1;border:0;border-radius:10px;padding:8px;font:700 13px system-ui,sans-serif;cursor:pointer;color:#fff;background:rgba(255,255,255,.16)}
+#vcRec .rb .y{background:#1fb35a}#vcRec .rb .n{background:#e02424}#vcRec .rb .r{background:#c0392b}
+#vcRec.ask{background:rgba(255,77,77,.14);border:1px solid #ff4d4d;border-radius:12px;padding:8px;margin-top:0}
 #vcSub.t{font:700 26px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#2ee66b}
 #vcBtns{display:flex;gap:10px;justify-content:center}
 #vcBtns button{flex:1;border:0;border-radius:12px;padding:11px 8px;font:700 15px system-ui,sans-serif;cursor:pointer;color:#fff}
@@ -281,7 +287,7 @@ button{font-family:inherit}
 
 <!-- Appel -->
 <div id="vcVid"><video id="vcRemote" autoplay playsinline muted></video><video id="vcLocal" autoplay playsinline muted></video></div>
-<div id="vcCard" role="dialog" aria-live="assertive"><div id="vcWho"></div><div id="vcSub"></div><div id="vcBtns"></div><button id="vcTap">🔊 المس لتفعيل الصوت / Touchez pour activer le son</button></div>
+<div id="vcCard" role="dialog" aria-live="assertive"><div id="vcWho"></div><div id="vcSub"></div><div id="vcRec"></div><div id="vcBtns"></div><button id="vcTap">🔊 المس لتفعيل الصوت / Touchez pour activer le son</button></div>
 <audio id="vcAudio" autoplay playsinline></audio>
 <a id="mapFab" href="https://farhoum2.kieda.online" aria-label="Carte"><svg class="ic"><use href="#i-map"/></svg>Carte<small>الخريطة</small></a>
 <div id="grpCard"><div id="grpTtl"></div><div id="grpList"></div><div id="grpBtns"></div></div>
@@ -657,6 +663,10 @@ function mapLink(){
   window.qHistCall=function(c){
     hPut({id:'c_'+c.sid,t:c.t||Date.now(),dir:c.dir,who:c.who||'',dev:c.dev||'',call:{video:!!c.video,status:c.status,dur:c.dur||0},seen:!(c.dir==='in'&&c.status==='missed')});
   };
+  window.qHistRec=function(r){
+    var m={id:'r_'+r.sid+'_'+r.t,t:r.t,dir:r.dir,who:r.who||'',seen:true,rec:1,text:'⏺️ Enregistrement d’appel '+(r.video?'vidéo':'audio')+' · '+durTxt(r.dur||0)};
+    m[r.video?'video':'audio']=r.data; hPut(m);
+  };
   var CST={missed:'Appel manqué · مكالمة فائتة',declined:'Refusé · مرفوضة',noanswer:'Sans réponse · لا رد',busy:'Occupé · مشغول',failed:'Échec de liaison · فشل',done:''};
   function durTxt(n){ var m=Math.floor(n/60), s=n%60; return (m?m+' min ':'')+s+' s'; }
   function hBadge(){
@@ -675,9 +685,9 @@ function mapLink(){
     catch(e){ alert('⚠️ Enregistrement impossible'); }
   }
   function stamp(t){ var d=new Date(t), p=function(x){ return (x<10?'0':'')+x; }; return p(d.getDate())+'/'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes()); }
-  function fname(kind,m){ var mime=dataMime(m[kind])||'', ext=EXT[mime.split(';')[0]]||(kind==='photo'?'jpg':kind==='audio'?'webm':'mp4'); var d=new Date(m.t); return kind+'_'+d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'_'+('0'+d.getHours()).slice(-2)+('0'+d.getMinutes()).slice(-2)+'.'+ext; }
+  function fname(kind,m){ var mime=dataMime(m[kind])||'', ext=EXT[mime.split(';')[0]]||(kind==='photo'?'jpg':kind==='audio'?'webm':'mp4'); var d=new Date(m.t); return (m.rec?'appel_':kind+'_')+d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'_'+('0'+d.getHours()).slice(-2)+('0'+d.getMinutes()).slice(-2)+'.'+ext; }
   var hFilter='all', hShown=30;
-  var TABS=[['all','Tous'],['call','📞 Appels'],['missed','❌ Manqués'],['in','Reçus'],['out','Envoyés'],['photo','📷 Photos'],['video','🎥 Vidéos'],['audio','🎤 Vocaux'],['file','📎 Fichiers']];
+  var TABS=[['all','Tous'],['call','📞 Appels'],['missed','❌ Manqués'],['rec','⏺️ Enregistrements'],['in','Reçus'],['out','Envoyés'],['photo','📷 Photos'],['video','🎥 Vidéos'],['audio','🎤 Vocaux'],['file','📎 Fichiers']];
   function hTabs(){
     var bx=$('hTabs'); bx.innerHTML='';
     TABS.forEach(function(t){ var b=document.createElement('button'); b.type='button'; b.textContent=t[1]; if(hFilter===t[0]) b.className='on'; b.onclick=function(){ hFilter=t[0]; hShown=30; hTabs(); hRender(); }; bx.appendChild(b); });
@@ -688,7 +698,7 @@ function mapLink(){
     hUrls.forEach(function(u){ try{ URL.revokeObjectURL(u); }catch(e){} }); hUrls=[];
     hAll().then(function(all){
       var L=$('hList'); L.innerHTML='';
-      var a=all.filter(function(m){ return hFilter==='all'?true:hFilter==='missed'?!!(m.call&&m.call.status==='missed'):(hFilter==='in'||hFilter==='out')?m.dir===hFilter:!!m[hFilter]; });
+      var a=all.filter(function(m){ return hFilter==='all'?true:hFilter==='missed'?!!(m.call&&m.call.status==='missed'):hFilter==='rec'?!!m.rec:(hFilter==='in'||hFilter==='out')?m.dir===hFilter:!!m[hFilter]; });
       if(!a.length){ L.appendChild(el('div',null,'Aucun message gardé pour le moment.\nلا توجد رسائل محفوظة بعد.')).id='hEmpty'; return; }
       a.slice(0,hShown).forEach(function(m){
         var it=el('div','hIt'+(m.dir==='out'?' out':'')), top=el('div','hTop');
@@ -794,7 +804,7 @@ function mapLink(){
   function uid(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); }
   var AUTO_ANSWER=false; /* false = le téléphone sonne chez l'appelé et il décroche (Décrocher / Refuser) ; true = décrochage automatique */
   var AR_UNK='الطرف الآخر / L’autre personne';
-  function newState(){ return {st:'idle',peer:'',name:'',sid:'',role:'',pc:null,stream:null,pend:[],muted:false,chan:null,ringT:null,tmo:null,resend:null,tick:null,t0:0,disc:null,video:false,hasCam:false,camOff:false,facing:'user',rv:false,note:'',spk:false}; }
+  function newState(){ return {st:'idle',peer:'',name:'',sid:'',role:'',pc:null,stream:null,pend:[],muted:false,chan:null,ringT:null,tmo:null,resend:null,tick:null,t0:0,disc:null,video:false,hasCam:false,camOff:false,facing:'user',rv:false,note:'',spk:false,rec:null,recAsk:null,recOn:false,recMine:false,recT0:0,recAskT:null}; }
   var S=newState(), perm=null, seen={}, seenN=0, wl=null, actx=null, ref=0;
 
   /* ===== Limite appel vidéo : 5 minutes par utilisateur et par jour ===== */
@@ -902,6 +912,8 @@ function mapLink(){
   }
   function ui(sub){
     var c=$('vcCard'), bx=$('vcBtns'), vid=$('vcVid'), loc=$('vcLocal'); bx.innerHTML='';
+    var rz=$('vcRec'); rz.innerHTML=''; rz.className=''; rz.style.display='none';
+    if(S.st==='live') recUi(rz);
     var showVid=S.video&&(S.st==='calling'||S.st==='connecting'||S.st==='live');
     vid.style.display=showVid?'block':'none';
     if(showVid){ loc.className=((S.st==='calling'||!S.rv)?'big':'')+(S.facing==='environment'?' back':''); loc.style.display=S.hasCam?'block':'none'; }
@@ -1021,6 +1033,84 @@ function mapLink(){
   }
 
   /* fin d'appel */
+  /* ===== enregistrement de l'appel, avec l'accord de l'autre personne ===== */
+  function recLabel(){ var n=Math.round((Date.now()-S.recT0)/1000); return mmss(n); }
+  function recTick(){ var e=document.getElementById('vcRecT'); if(e&&S.recOn) e.textContent=recLabel(); }
+  function recUi(rz){
+    function b(cls,txt,fn){ var x=document.createElement('button'); x.type='button'; x.className=cls; x.textContent=txt; x.onclick=fn; return x; }
+    var row=document.createElement('div'); row.className='rb'; var who=S.name||AR_UNK;
+    if(S.recAsk==='in'){
+      rz.className='ask';
+      rz.appendChild(document.createTextNode('⏺️ '+who+' veut enregistrer l’appel. Acceptez-vous ?'));
+      rz.appendChild(document.createElement('br')); rz.appendChild(document.createTextNode('يريد تسجيل المكالمة. هل توافق؟'));
+      row.appendChild(b('y','✔ Accepter · موافق',recAccept)); row.appendChild(b('n','✖ Refuser · رفض',recRefuse)); rz.appendChild(row);
+    } else if(S.recAsk==='out'){
+      rz.textContent='⏳ En attente de l’accord de '+who+'… · في انتظار الموافقة';
+    } else if(S.recOn){
+      var t=document.createElement('span'); t.className='rdot'; t.textContent='🔴 REC ';
+      var tm=document.createElement('span'); tm.id='vcRecT'; tm.className='rdot'; tm.textContent=recLabel();
+      rz.appendChild(t); rz.appendChild(tm);
+      rz.appendChild(document.createTextNode(S.recMine?' · Vous enregistrez · أنت تسجل':' · '+who+' enregistre · يسجّل'));
+      row.appendChild(b('r','⏹️ Arrêter l’enregistrement · إيقاف',function(){ recEnd(true,'⏹️ Enregistrement arrêté'); })); rz.appendChild(row);
+    } else {
+      row.appendChild(b('','⏺️ Enregistrer l’appel · تسجيل',recAsk)); rz.appendChild(row);
+    }
+    rz.style.display='block';
+  }
+  function recAsk(){
+    if(S.st!=='live'||S.recAsk||S.recOn) return;
+    if(!window.MediaRecorder){ toast('⚠️ Enregistrement non supporté sur ce téléphone'); return; }
+    S.recAsk='out'; tx(S.peer,{t:'recreq'}); ui();
+    clearTimeout(S.recAskT); S.recAskT=setTimeout(function(){ if(S.recAsk==='out'){ S.recAsk=null; ui(); toast('⌛ Pas de réponse · لا رد',3000); } },30000);
+  }
+  function recAccept(){ if(S.recAsk!=='in') return; S.recAsk=null; S.recOn=true; S.recMine=false; S.recT0=Date.now(); tx(S.peer,{t:'recok'}); ui(); }
+  function recRefuse(){ if(S.recAsk!=='in') return; S.recAsk=null; tx(S.peer,{t:'recno'}); ui(); }
+  /* vidéo : image de l'autre en grand + la mienne en vignette, son = les deux voix mélangées */
+  function recStart(){
+    try{
+      var a=ac(), dst=a.createMediaStreamDestination(), srcs=[];
+      var ra=$('vcAudio').srcObject, la=S.stream;
+      if(ra&&ra.getAudioTracks().length){ var s1=a.createMediaStreamSource(new MediaStream(ra.getAudioTracks())); s1.connect(dst); srcs.push(s1); }
+      if(la&&la.getAudioTracks().length){ var s2=a.createMediaStreamSource(new MediaStream(la.getAudioTracks())); s2.connect(dst); srcs.push(s2); }
+      var tracks=dst.stream.getAudioTracks().slice(), isV=false, cv=null, drawT=null;
+      if(S.video&&S.rv){
+        var rvE=$('vcRemote'), lvE=$('vcLocal');
+        var W=rvE.videoWidth||720, H=rvE.videoHeight||1280, k=Math.min(1,1280/Math.max(W,H)); W=Math.round(W*k/2)*2; H=Math.round(H*k/2)*2;
+        cv=document.createElement('canvas'); cv.width=W; cv.height=H; var cx=cv.getContext('2d');
+        drawT=setInterval(function(){
+          try{ cx.fillStyle='#000'; cx.fillRect(0,0,W,H); if(rvE.videoWidth) cx.drawImage(rvE,0,0,W,H);
+            if(S.hasCam&&!S.camOff&&lvE.videoWidth){ var pw=Math.round(W*0.28), ph=Math.round(pw*lvE.videoHeight/lvE.videoWidth), m=Math.round(W*0.03);
+              cx.drawImage(lvE,W-pw-m,H-ph-m,pw,ph); cx.strokeStyle='#d4af37'; cx.lineWidth=3; cx.strokeRect(W-pw-m,H-ph-m,pw,ph); }
+            cx.fillStyle='rgba(224,36,36,.9)'; cx.beginPath(); cx.arc(Math.round(W*0.05),Math.round(W*0.05),Math.round(W*0.015)+3,0,7); cx.fill();
+          }catch(e){}
+        },1000/24);
+        var vt=cv.captureStream(24).getVideoTracks()[0]; if(vt){ tracks.push(vt); isV=true; }
+      }
+      if(!tracks.length) throw new Error('no track');
+      var ms=new MediaStream(tracks);
+      var types=isV?['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp8,opus','video/webm']:['audio/mp4','audio/webm;codecs=opus','audio/webm'];
+      var mt=''; for(var i=0;i<types.length;i++){ try{ if(MediaRecorder.isTypeSupported(types[i])){ mt=types[i]; break; } }catch(e){} }
+      var opt={audioBitsPerSecond:64000}; if(isV) opt.videoBitsPerSecond=1200000; if(mt) opt.mimeType=mt;
+      var r=new MediaRecorder(ms,opt), chunks=[];
+      var meta={sid:S.sid,who:S.name||'',dir:S.role==='callee'?'in':'out',video:isV,t:Date.now()};
+      r.ondataavailable=function(e){ if(e.data&&e.data.size) chunks.push(e.data); };
+      r.onstop=function(){
+        clearInterval(drawT); srcs.forEach(function(x){ try{ x.disconnect(); }catch(e){} }); try{ if(vt) vt.stop(); }catch(e){}
+        var blob=new Blob(chunks,{type:(r.mimeType||mt||(isV?'video/webm':'audio/webm'))}); if(!blob.size) return;
+        meta.dur=Math.round((Date.now()-meta.t)/1000);
+        var fr=new FileReader(); fr.onload=function(){ meta.data=fr.result; if(window.qHistRec) window.qHistRec(meta); toast('💾 Enregistrement gardé dans l’historique 💬 · حُفظ التسجيل',4000); }; fr.readAsDataURL(blob);
+      };
+      r.start(1000); S.rec=r; S.recOn=true; S.recMine=true; S.recT0=Date.now(); ui();
+    }catch(e){ S.recOn=false; S.recMine=false; tx(S.peer,{t:'recoff'}); ui(); toast('⚠️ Enregistrement impossible · تعذّر التسجيل',4000); }
+  }
+  function recEnd(tell,msg){
+    var was=S.recOn||S.recAsk; S.recAsk=null; clearTimeout(S.recAskT);
+    if(S.rec){ try{ if(S.rec.state!=='inactive') S.rec.stop(); }catch(e){} S.rec=null; }
+    S.recOn=false; S.recMine=false;
+    if(tell&&was&&S.peer) tx(S.peer,{t:'recoff'});
+    if(S.st!=='idle') ui(); if(msg&&was) toast(msg,3000);
+  }
+
   /* journal d'appel -> historique */
   function logCall(msg){
     try{
@@ -1034,6 +1124,7 @@ function mapLink(){
   }
   function cleanup(msg){
     logCall(msg);
+    if(S.rec||S.recOn) recEnd(false);
     if(S.st==='live'&&S.video){ vqAdd(); vqSave(true); }
     ringStop(); clearTimeout(S.tmo); clearInterval(S.resend); clearInterval(S.tick); clearTimeout(S.disc);
     if(S.pc){ S.pc.onconnectionstatechange=null; S.pc.onicecandidate=null; S.pc.ontrack=null; try{ S.pc.close(); }catch(e){} }
@@ -1101,6 +1192,10 @@ function mapLink(){
       case 'cancel': cleanup('📵 مكالمة فائتة / Appel manqué'); break;
       case 'bye': cleanup('📴 انتهت المكالمة / Appel terminé'); break;
       case 'novid': noVideo(VQ_PEER); break;
+      case 'recreq': if(S.st==='live'&&!S.recOn){ S.recAsk='in'; ui(); try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){} } else tx(S.peer,{t:'recno'}); break;
+      case 'recok': if(S.recAsk==='out'){ S.recAsk=null; clearTimeout(S.recAskT); recStart(); } break;
+      case 'recno': if(S.recAsk==='out'){ S.recAsk=null; clearTimeout(S.recAskT); ui(); toast('🚫 '+(S.name||'')+' a refusé l’enregistrement · رفض التسجيل',4000); } break;
+      case 'recoff': recEnd(false,'⏹️ Enregistrement arrêté · توقف التسجيل'); break;
       case 'quota': cleanup('⏱️ الطرف الآخر استنفد 5 دقائق فيديو / L’autre personne a atteint sa limite vidéo (5 min/jour)'); break;
       case 'offer': if(S.role==='callee'&&!S.pc) answerOffer(o); break;
       case 'answer': if(S.pc&&S.pc.signalingState==='have-local-offer') S.pc.setRemoteDescription({type:'answer',sdp:o.sdp.sdp}).then(flush).catch(function(){ fail(); }); break;
@@ -1130,7 +1225,7 @@ function mapLink(){
       if(S.pc!==pc) return; var s=pc.connectionState;
       if(s==='connected'){
         clearTimeout(S.tmo); clearTimeout(S.disc);
-        if(S.st!=='live'){ S.st='live'; S.t0=Date.now(); S.vqT=Date.now(); S.tick=setInterval(function(){ var e=$('vcSub'); if(S.st==='live'&&e) e.textContent=liveTxt(); vqTick(); },500); }
+        if(S.st!=='live'){ S.st='live'; S.t0=Date.now(); S.vqT=Date.now(); S.tick=setInterval(function(){ var e=$('vcSub'); if(S.st==='live'&&e) e.textContent=liveTxt(); vqTick(); recTick(); },500); }
         ui();
       } else if(s==='failed'){ fail(); }
     };
