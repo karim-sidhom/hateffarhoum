@@ -213,7 +213,10 @@ button{font-family:inherit}
 /* chiffrement de bout en bout */
 .sec-ok{color:#2ee66b}.sec-warn{color:#ff7b7b}.sec-plain{color:#f3d97a}
 .who{cursor:pointer}
+.on{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .on .sl{font-weight:700}
+#e2eNote{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.45;padding:8px 10px;border-radius:12px;background:rgba(46,230,107,.10);border:1px solid rgba(46,230,107,.35);color:#d9ffe6;cursor:pointer;text-shadow:none}
+#e2eNote b{color:#2ee66b}
 #e2eBox{z-index:100009}
 #e2eBox .bx{text-align:center}
 #e2eBox h2{margin:0 0 2px;font-size:18px}
@@ -331,7 +334,7 @@ button{font-family:inherit}
 <div id="grpCard"><div id="grpTtl"></div><div id="grpList"></div><div id="grpBtns"></div></div>
 <div id="grpAudio" style="display:none"></div>
 
-<!-- Clé de chiffrement (comme les chats secrets Telegram) -->
+<!-- Clé de chiffrement -->
 <div id="e2eBox" class="ov"><div class="bx">
   <h2>🔒 Clé de chiffrement · مفتاح التشفير</h2>
   <div id="e2eWho"></div>
@@ -429,7 +432,7 @@ function renderMe(){
   var info=document.createElement('div'); info.className='info';
   var n=document.createElement('div'); n.className='mn'; n.textContent=pairName;
   var c=document.createElement('div'); c.className='mc'; c.innerHTML='<svg class="ic"><use href="#i-radio"/></svg>'; var ct=document.createElement('span'); ct.textContent=pairCode; c.appendChild(ct);
-  var lk=document.createElement('span'); lk.className='lk '+(E2E.ok()?'sec-ok':'sec-plain'); lk.textContent=E2E.ok()?'· 🔒 Chiffré':'· 🔓 Non chiffré'; c.appendChild(lk);
+  var lk=document.createElement('span'); lk.className='lk '+(E2E.ok()?'sec-ok':'sec-plain'); lk.textContent=E2E.ok()?'· 🔒 Chiffré de bout en bout':'· 🔓 Non chiffré de bout en bout'; c.appendChild(lk);
   info.appendChild(n); info.appendChild(c); m.appendChild(pic); m.appendChild(info);
 }
 function clean(c){ return String(c||'').trim().toLowerCase().replace(/[^a-z0-9_-]/g,''); }
@@ -441,7 +444,7 @@ function clean(c){ return String(c||'').trim().toLowerCase().replace(/[^a-z0-9_-
      Le serveur ne voit que du bruit. L'expéditeur est authentifié (sa clé fixe entre dans le calcul).
    - Données liées (AAD) : id, heure, expéditeur, destinataire → impossible de rejouer / détourner un message.
    - Clés « épinglées » à la première rencontre (TOFU) + alerte si la clé d'un contact change.
-   - Code de sécurité (image + emojis + hex) à comparer de vive voix, comme Telegram.
+   - Code de sécurité (image + emojis + hex) à comparer de vive voix.
    - Appels : l'offre/réponse WebRTC (empreintes DTLS) est chiffrée → pas d'homme du milieu.
    ============================================================================ */
 var E2E=(function(){
@@ -572,13 +575,13 @@ var E2E=(function(){
   /* ---- textes d'état ---- */
   function label(dev,pk){
     var st=pinState(dev,pk);
-    if(st==='verified') return {txt:'🔒✅ Vérifié',cls:'sec-ok'};
+    if(st==='verified') return {txt:'🔒 Chiffré de bout en bout ✅',cls:'sec-ok'};
     if(st==='changed') return {txt:'⚠️ Clé changée',cls:'sec-warn'};
-    if(st==='new'||st==='known') return {txt:'🔒 Chiffré',cls:'sec-ok'};
-    if(st==='lost') return {txt:'⚠️ Chiffrement perdu',cls:'sec-warn'};
-    return {txt:'🔓 Non chiffré',cls:'sec-plain'};
+    if(st==='new'||st==='known') return {txt:'🔒 Chiffré de bout en bout',cls:'sec-ok'};
+    if(st==='lost') return {txt:'⚠️ Chiffrement de bout en bout perdu',cls:'sec-warn'};
+    return {txt:'🔓 Non chiffré de bout en bout',cls:'sec-plain'};
   }
-  /* ---- fenêtre « Clé de chiffrement » (style Telegram) ---- */
+  /* ---- fenêtre « Clé de chiffrement » ---- */
   var COL=['#ffffff','#d5e6f3','#2d5775','#2f99c9'];
   async function showKey(dev,name,pkHint){
     var box=$('e2eBox'); name=name||'L’autre personne';
@@ -593,8 +596,8 @@ var E2E=(function(){
     $('e2eEmo').textContent=sf.emo; $('e2eHex').textContent=sf.hex;
     function paint(){
       var st=pinState(dev,pk), s=$('e2eSt');
-      if(st==='verified'){ s.textContent='✅ Vérifié · تم التحقق'; s.className='sec-ok'; okB.textContent='Retirer la vérification'; okB.className='no'; }
-      else { s.textContent=st==='changed'?'⚠️ La clé de '+name+' a changé (nouveau téléphone… ou interception). Vérifiez à nouveau ! · تغيّر المفتاح':'🔒 Chiffré, pas encore vérifié · مشفّر، لم يتم التحقق'; s.className=st==='changed'?'sec-warn':'';
+      if(st==='verified'){ s.textContent='🔒 Chiffré de bout en bout ✅ vérifié · تم التحقق'; s.className='sec-ok'; okB.textContent='Retirer la vérification'; okB.className='no'; }
+      else { s.textContent=st==='changed'?'⚠️ La clé de '+name+' a changé (nouveau téléphone… ou interception). Vérifiez à nouveau ! · تغيّر المفتاح':'🔒 Chiffré de bout en bout · pas encore vérifié · لم يتم التحقق'; s.className=st==='changed'?'sec-warn':'';
         okB.textContent='✅ Les codes sont identiques · متطابق'; okB.className='gold'; }
       okB.style.display='block';
     }
@@ -614,6 +617,7 @@ function renderList(){
   if(key===listKey) return; listKey=key;
   var box=$('list'); box.innerHTML='';
   if(!members.length){ box.innerHTML='<div id="empty"><svg class="ic"><use href="#i-radio"/></svg>Personne sur le canal <b></b> pour le moment.<br>لا أحد على هذه القناة حالياً.</div>'; box.querySelector('b').textContent=pairCode; return; }
+  if(E2E.ok()){ var nt=document.createElement('div'); nt.id='e2eNote'; nt.innerHTML='<span>🔒</span><span><b>Chiffré de bout en bout</b> · Vos messages, photos, vocaux et appels ne peuvent être lus que par vous et votre correspondant. Touchez un nom pour vérifier.<br>مشفّرة من طرف إلى طرف</span>'; box.appendChild(nt); }
   var h=document.createElement('div'); h.className='sec'; h.textContent='En ligne · متصل — '+members.length; box.appendChild(h);
   members.forEach(function(m){
     var c=document.createElement('div'); c.className='card';
@@ -847,7 +851,7 @@ function mapLink(){
     target=id; tgtName=name||id; $('qmTxt').value=''; recReset(); photoReset(); fileReset(); vidStop(); vidReset(); setIcon(voice); $('qmSend').style.display='flex';
     var qs=$('qmSec'); qs.className=''; qs.textContent='⏳ …'; var t0=id;
     E2E.peerKey(id,true).then(function(pk){ if(target!==t0) return; var l=E2E.ok()?E2E.label(id,pk):{txt:'🔓 Chiffrement indisponible sur ce navigateur',cls:'sec-warn'};
-      qs.className=l.cls; qs.textContent=(l.cls==='sec-ok'?l.txt+' de bout en bout · مشفّر':l.txt); });
+      qs.className=l.cls; qs.textContent=(l.cls==='sec-ok'?l.txt+' · مشفّر':l.txt); });
     if(voice) setTimeout(function(){ $('qmRec').click(); },80); else setTimeout(function(){ try{ $('qmTxt').focus(); }catch(e){} },50);
   };
   $('qmCancel').onclick=function(){ recStop(); recReset(); photoReset(); fileReset(); vidStop(); vidReset(); $('qmSend').style.display='none'; };
@@ -1008,9 +1012,9 @@ function mapLink(){
   function show(d){
     $('qmRfrom').textContent=d.from?('👤 '+d.from):'';
     var rs=$('qmRsec'), es=d.__e2e&&d.__e2e.state;
-    if(!d.__e2e){ rs.className='sec-plain'; rs.textContent='🔓 Non chiffré · expéditeur non vérifié · غير مشفّر'; }
+    if(!d.__e2e){ rs.className='sec-plain'; rs.textContent='🔓 Non chiffré de bout en bout · غير مشفّر'; }
     else if(es==='changed'){ rs.className='sec-warn'; rs.textContent='⚠️ La clé de sécurité de '+(d.from||'cette personne')+' a changé – vérifiez-la · تغيّر المفتاح'; }
-    else { rs.className='sec-ok'; rs.textContent=(es==='verified'?'🔒✅ Chiffré de bout en bout · vérifié':'🔒 Chiffré de bout en bout')+' · مشفّر'; }
+    else { rs.className='sec-ok'; rs.textContent=(es==='verified'?'🔒 Chiffré de bout en bout ✅':'🔒 Chiffré de bout en bout')+' · مشفّر'; }
     var df=(d.file&&d.file.data)?d.file:null;
     $('qmRtx').textContent=(d.video?'🎥 ':d.photo?'📷 ':d.audio?'🎤 ':df?'📎 ':'✉️ ')+(((d.photo&&d.text==='📷 Photo')||(d.video&&d.text==='🎥 Vidéo')||(df&&d.text==='📎 '+df.name))?'':(d.text||''));
     var rf=$('qmRfile');
@@ -1196,7 +1200,7 @@ function mapLink(){
     if(S.st==='live'){
       if(S.encIn&&S.encOut){ sc.className=S.keyWarn?'sec-warn':'sec-ok'; sc.textContent=(S.keyWarn?'⚠️ Clé changée – vérifiez':'🔒 Chiffré de bout en bout')+(S.emo?'  '+S.emo:'');
         if(!S.emo&&!S.emoB){ S.emoB=1; var s0=S; E2E.emoFor(S.peer).then(function(e){ if(S===s0&&e){ S.emo=e; ui(); } }); } }
-      else { sc.className='sec-plain'; sc.textContent='🔐 Chiffré (non vérifié) · غير متحقق'; }
+      else { sc.className='sec-plain'; sc.textContent='🔓 Non chiffré de bout en bout'; }
     }
     var s=$('vcSub'); s.className=''; s.style.color='';
     if(S.st==='ringing'){ s.textContent=S.video?'مكالمة فيديو… / appel vidéo…':'يتصل بك… / vous appelle…'; bx.appendChild(btn('ok','رد / Décrocher',accept)); bx.appendChild(btn('no','رفض / Refuser',hang)); }
