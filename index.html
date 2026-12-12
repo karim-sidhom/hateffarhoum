@@ -715,7 +715,7 @@ function mapLink(){
     $('vcWho').textContent=(S.name||AR_UNK);
     var s=$('vcSub'); s.className=''; s.style.color='';
     if(S.st==='ringing'){ s.textContent=S.video?'مكالمة فيديو… / appel vidéo…':'يتصل بك… / vous appelle…'; bx.appendChild(btn('ok','رد / Décrocher',accept)); bx.appendChild(btn('no','رفض / Refuser',hang)); }
-    else if(S.st==='calling'){ s.textContent='⏳ جارٍ الاتصال… / Appel en cours…'+(S.note?' '+S.note:''); bx.appendChild(btn('no','إلغاء / Annuler',hang)); }
+    else if(S.st==='calling'){ s.textContent='⏳ جارٍ الاتصال… / Appel en cours…'+(S.note?' '+S.note:''); if(S.video&&S.hasCam) bx.appendChild(btn('mu','🔄',flip)); bx.appendChild(btn('no','إلغاء / Annuler',hang)); }
     else {
       if(S.st==='live'){ s.className='t'; s.textContent=liveTxt(); } else s.textContent=sub||'⏳ جارٍ الربط… / Liaison…';
       bx.appendChild(btn('mu'+(S.muted?' m':''),S.video?(S.muted?'🔇':'🎙️'):(S.muted?'🔇 Réactiver':'🎙️ كتم / Muet'),toggleMute));
@@ -731,13 +731,29 @@ function mapLink(){
   function toggleMute(){ S.muted=!S.muted; if(S.stream) S.stream.getAudioTracks().forEach(function(t){ t.enabled=!S.muted; }); ui(); }
   function toggleCam(){ S.camOff=!S.camOff; if(S.stream) S.stream.getVideoTracks().forEach(function(t){ t.enabled=!S.camOff; }); ui(); }
   async function flip(){
-    if(!S.stream||!S.pc) return; var old=S.stream.getVideoTracks()[0]; if(!old) return;
-    var f=S.facing==='user'?'environment':'user';
+    if(!S.stream||flip.busy) return; var old=S.stream.getVideoTracks()[0]; if(!old) return;
+    flip.busy=true; var f=S.facing==='user'?'environment':'user';
+    var vc={facingMode:{exact:f},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};
+    var snd=S.pc?S.pc.getSenders().find(function(x){ return x.track&&x.track.kind==='video'; }):null;
+    async function open(c){ var ns=await navigator.mediaDevices.getUserMedia({audio:false,video:c}); return ns.getVideoTracks()[0]; }
+    var nt=null;
+    try{ nt=await open(vc); }
+    catch(e){
+      /* beaucoup d'Android refusent 2 caméras ouvertes en même temps : on coupe l'ancienne puis on réessaie */
+      try{ old.stop(); }catch(_){}
+      try{ nt=await open(vc); }catch(e2){ try{ vc.facingMode={ideal:f}; nt=await open(vc); }catch(e3){ nt=null; } }
+    }
     try{
-      var ns=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:f},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}}); var nt=ns.getVideoTracks()[0];
-      var snd=S.pc.getSenders().find(function(x){ return x.track&&x.track.kind==='video'; }); if(snd) await snd.replaceTrack(nt);
-      S.stream.removeTrack(old); old.stop(); S.stream.addTrack(nt); nt.enabled=!S.camOff; S.facing=f; $('vcLocal').srcObject=S.stream; ui();
-    }catch(e){}
+      if(!nt){ /* échec : on remet la caméra d'avant */
+        if(old.readyState==='ended'){ try{ var bk=await open({facingMode:{ideal:S.facing},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}); if(snd) await snd.replaceTrack(bk); S.stream.removeTrack(old); S.stream.addTrack(bk); bk.enabled=!S.camOff; $('vcLocal').srcObject=S.stream; }catch(_){} }
+        toast('⚠️ Impossible de changer de caméra / تعذّر تبديل الكاميرا'); return;
+      }
+      if(snd) await snd.replaceTrack(nt);
+      S.stream.removeTrack(old); try{ old.stop(); }catch(_){} S.stream.addTrack(nt); nt.enabled=!S.camOff; S.facing=f;
+      $('vcLocal').srcObject=S.stream; try{ $('vcLocal').play(); }catch(_){}
+      ui();
+    }catch(e){ toast('⚠️ Impossible de changer de caméra / تعذّر تبديل الكاميرا'); }
+    finally{ flip.busy=false; }
   }
 
   /* sonneries : "in" = sonnerie de téléphone chez l'appelé, "out" = tonalité d'attente chez l'appelant */
