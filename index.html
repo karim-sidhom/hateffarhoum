@@ -196,6 +196,18 @@ button{font-family:inherit}
 #instHelp h2{margin:0 0 8px;font-size:18px}
 #instHelp ol{text-align:start;margin:0 0 12px;padding-inline-start:22px;line-height:1.7;font-size:14px}
 #instHelp .ar{direction:rtl;opacity:.85;font-size:13px;margin-bottom:12px}
+/* inviter des amis */
+#invBtn{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;padding:0;background:rgba(255,255,255,.08);border:1px solid var(--line);color:#fff;cursor:pointer}
+#invBtn:active{background:rgba(255,255,255,.18)}
+#invBox{z-index:100008}
+#invBox .bx{text-align:center}
+#invBox h2{margin:0 0 4px;font-size:18px}
+#invBox p{margin:0 0 12px;font-size:13px;opacity:.85}
+#invGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+#invGrid a,#invGrid button{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 8px;border-radius:12px;border:0;color:#fff;text-decoration:none;font:700 14px system-ui,sans-serif;cursor:pointer}
+#invGrid .wa{background:#1fa855}#invGrid .ms{background:#7b3fe4}#invGrid .fb{background:#1877f2}#invGrid .sm{background:#2f66e0}
+#invGrid .cp{grid-column:1/-1;background:linear-gradient(160deg,var(--gold2),#c79a1c);color:#2a2000}
+#invLink{width:100%;font-size:12px!important;text-align:center}
 </style>
 </head>
 <body>
@@ -215,6 +227,7 @@ button{font-family:inherit}
 <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
 <symbol id="i-redo" viewBox="0 0 24 24"><path d="M1 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/></symbol>
 <symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
 </defs></svg>
 
 <div id="top">
@@ -223,6 +236,7 @@ button{font-family:inherit}
   <span id="st">…</span>
   <button id="inst" type="button" title="Télécharger l’application" aria-label="Télécharger l’application"><svg class="ic"><use href="#i-dl"/></svg></button>
   <button id="histBtn" type="button" title="Historique" aria-label="Historique des messages"><svg class="ic"><use href="#i-msg"/></svg><span id="histN"></span></button>
+  <button id="invBtn" type="button" title="Inviter des amis" aria-label="Inviter des amis"><svg class="ic"><use href="#i-share"/></svg></button>
   <button id="cfg" title="Profil / Canal" aria-label="Profil"><svg class="ic"><use href="#i-set"/></svg></button>
 </div>
 <div id="meCard" style="display:none"></div>
@@ -292,6 +306,21 @@ button{font-family:inherit}
 <a id="mapFab" href="https://farhoum2.kieda.online" aria-label="Carte"><svg class="ic"><use href="#i-map"/></svg>Carte<small>الخريطة</small></a>
 <div id="grpCard"><div id="grpTtl"></div><div id="grpList"></div><div id="grpBtns"></div></div>
 <div id="grpAudio" style="display:none"></div>
+
+<!-- Inviter des amis (si le téléphone n'a pas de menu de partage) -->
+<div id="invBox" class="ov"><div class="bx">
+  <h2>Inviter des amis · ادعُ أصدقاءك</h2>
+  <p id="invSub"></p>
+  <div id="invGrid">
+    <a class="wa" id="invWa" target="_blank" rel="noopener">WhatsApp</a>
+    <a class="ms" id="invMs" target="_blank" rel="noopener">Messenger</a>
+    <a class="fb" id="invFb" target="_blank" rel="noopener">Facebook</a>
+    <a class="sm" id="invSm">SMS</a>
+    <button type="button" class="cp" id="invCp">📋 Copier le lien · نسخ الرابط</button>
+  </div>
+  <input id="invLink" readonly>
+  <div class="row"><button type="button" class="no" id="invNo">Fermer · إغلاق</button></div>
+</div></div>
 
 <script>
 /* =========================================================
@@ -1374,6 +1403,45 @@ function mapLink(){
     render();
   };
   $('roomBtn').onclick=join;
+})();
+
+/* =================== Inviter des amis =================== */
+(function(){
+  function invUrl(){
+    var base=location.origin+location.pathname;
+    return base+(pairCode?'?code='+encodeURIComponent(pairCode):'');
+  }
+  function invText(){
+    var n=(pairName||'').trim();
+    var fr=(n?n+' t\'invite':'Je t\'invite')+' sur notre messagerie 💬'+(pairCode?' (canal « '+pairCode+' »)':'')+'. Ouvre le lien et tape ton nom :';
+    var ar=(n?n+' يدعوك':'أدعوك')+' إلى تطبيق الرسائل 💬 افتح الرابط واكتب اسمك:';
+    return fr+'\n'+ar;
+  }
+  function copy(t){
+    function old(){ var i=$('invLink'); i.value=t; i.select(); try{ document.execCommand('copy'); toast('✅ Lien copié · تم النسخ'); }catch(e){ toast('Sélectionnez le lien et copiez-le'); } }
+    if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(t).then(function(){ toast('✅ Lien copié · تم النسخ'); },old); } else old();
+  }
+  function showBox(){
+    var url=invUrl(), txt=invText(), full=txt+'\n'+url, e=encodeURIComponent;
+    $('invSub').textContent=pairCode?('Canal · القناة : '+pairCode):'';
+    $('invWa').href='https://wa.me/?text='+e(full);
+    $('invMs').href='fb-messenger://share/?link='+e(url);
+    $('invFb').href='https://www.facebook.com/sharer/sharer.php?u='+e(url);
+    $('invSm').href='sms:?&body='+e(full);
+    $('invLink').value=url;
+    $('invCp').onclick=function(){ copy(full); };
+    $('invBox').style.display='flex';
+  }
+  $('invNo').onclick=function(){ $('invBox').style.display='none'; };
+  $('invBox').addEventListener('click',function(e){ if(e.target===this) this.style.display='none'; });
+  $('invBtn').onclick=function(){
+    if(!pairCode){ toast('Choisissez d\'abord un canal · اختر قناة أولاً'); $('cfg').click(); return; }
+    if(location.protocol==='file:'){ toast('⚠️ Ouvrez l\'app depuis son adresse https pour que le lien marche',5000); }
+    var data={title:'Messagerie · رسائل',text:invText(),url:invUrl()};
+    if(navigator.share&&(!navigator.canShare||navigator.canShare(data))){
+      navigator.share(data).catch(function(err){ if(!err||err.name!=='AbortError') showBox(); });
+    } else showBox();
+  };
 })();
 </script>
 <script>
