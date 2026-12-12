@@ -732,27 +732,39 @@ function mapLink(){
   function toggleCam(){ S.camOff=!S.camOff; if(S.stream) S.stream.getVideoTracks().forEach(function(t){ t.enabled=!S.camOff; }); ui(); }
   async function flip(){
     if(!S.stream||flip.busy) return; var old=S.stream.getVideoTracks()[0]; if(!old) return;
-    flip.busy=true; var f=S.facing==='user'?'environment':'user';
-    var vc={facingMode:{exact:f},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};
+    flip.busy=true;
+    var Q={width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};
+    function C(x){ var o={}; for(var k in Q) o[k]=Q[k]; for(var k2 in x) o[k2]=x[k2]; return o; }
     var snd=S.pc?S.pc.getSenders().find(function(x){ return x.track&&x.track.kind==='video'; }):null;
+    var curId=''; try{ curId=old.getSettings().deviceId||''; }catch(e){}
+    var want=S.facing==='user'?'environment':'user';
+    /* liste des caméras : on prend une AUTRE caméra que celle en cours (plus fiable que facingMode) */
+    var cams=[]; try{ cams=(await navigator.mediaDevices.enumerateDevices()).filter(function(d){ return d.kind==='videoinput'; }); }catch(e){}
+    var reB=/back|rear|environment|arri|خلف/i, reF=/front|user|avant|face|أمام/i;
+    var others=cams.filter(function(d){ return d.deviceId&&d.deviceId!==curId; });
+    var pick=others.find(function(d){ return (want==='environment'?reB:reF).test(d.label||''); })||others[0]||null;
+    var tries=[];
+    if(pick) tries.push(C({deviceId:{exact:pick.deviceId}}));
+    tries.push(C({facingMode:{exact:want}}));
+    tries.push(C({facingMode:want}));
     async function open(c){ var ns=await navigator.mediaDevices.getUserMedia({audio:false,video:c}); return ns.getVideoTracks()[0]; }
+    async function attempt(){ for(var i=0;i<tries.length;i++){ try{ var t=await open(tries[i]); var id=''; try{ id=t.getSettings().deviceId||''; }catch(e){} if(curId&&id&&id===curId&&old.readyState==='live'){ t.stop(); continue; } return t; }catch(e){} } return null; }
     var nt=null;
-    try{ nt=await open(vc); }
-    catch(e){
-      /* beaucoup d'Android refusent 2 caméras ouvertes en même temps : on coupe l'ancienne puis on réessaie */
-      try{ old.stop(); }catch(_){}
-      try{ nt=await open(vc); }catch(e2){ try{ vc.facingMode={ideal:f}; nt=await open(vc); }catch(e3){ nt=null; } }
-    }
     try{
-      if(!nt){ /* échec : on remet la caméra d'avant */
-        if(old.readyState==='ended'){ try{ var bk=await open({facingMode:{ideal:S.facing},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}); if(snd) await snd.replaceTrack(bk); S.stream.removeTrack(old); S.stream.addTrack(bk); bk.enabled=!S.camOff; $('vcLocal').srcObject=S.stream; }catch(_){} }
+      nt=await attempt();
+      /* beaucoup d'Android refusent 2 caméras ouvertes : on coupe l'ancienne et on réessaie */
+      if(!nt){ try{ old.stop(); }catch(e){} nt=await attempt(); }
+      if(!nt){
+        if(old.readyState==='ended'){ try{ var bk=await open(C(curId?{deviceId:{exact:curId}}:{facingMode:S.facing})); if(snd) await snd.replaceTrack(bk); S.stream.removeTrack(old); S.stream.addTrack(bk); bk.enabled=!S.camOff; $('vcLocal').srcObject=S.stream; }catch(e){} }
         toast('⚠️ Impossible de changer de caméra / تعذّر تبديل الكاميرا'); return;
       }
       if(snd) await snd.replaceTrack(nt);
-      S.stream.removeTrack(old); try{ old.stop(); }catch(_){} S.stream.addTrack(nt); nt.enabled=!S.camOff; S.facing=f;
-      $('vcLocal').srcObject=S.stream; try{ $('vcLocal').play(); }catch(_){}
+      S.stream.removeTrack(old); try{ old.stop(); }catch(e){} S.stream.addTrack(nt); nt.enabled=!S.camOff;
+      var fm=''; try{ fm=nt.getSettings().facingMode||''; }catch(e){}
+      S.facing=fm==='environment'||fm==='user'?fm:(pick&&reF.test(pick.label||'')?'user':(pick&&reB.test(pick.label||'')?'environment':want));
+      var lv=$('vcLocal'); lv.srcObject=null; lv.srcObject=S.stream; try{ var pp=lv.play(); if(pp&&pp.catch) pp.catch(function(){}); }catch(e){}
       ui();
-    }catch(e){ toast('⚠️ Impossible de changer de caméra / تعذّر تبديل الكاميرا'); }
+    }catch(e){ toast('⚠️ Caméra : '+(e&&e.name||'erreur')); }
     finally{ flip.busy=false; }
   }
 
