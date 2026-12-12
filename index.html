@@ -494,13 +494,13 @@ function mapLink(){
   function vidStop(){ clearInterval(vTimer); try{ if(vRec&&vRec.state!=='inactive') vRec.stop(); }catch(e){} }
   async function vidStart(){
     if(!navigator.mediaDevices||!window.MediaRecorder){ alert('⚠️ التسجيل غير مدعوم / Enregistrement non supporté'); return; }
-    var vc={facingMode:{ideal:'environment'},width:{ideal:480},height:{ideal:360},frameRate:{ideal:15}};
+    var vc={facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};
     try{ vStream=await navigator.mediaDevices.getUserMedia({video:vc,audio:true}); }
     catch(e){ try{ vStream=await navigator.mediaDevices.getUserMedia({video:vc,audio:false}); }
       catch(e2){ alert('⚠️ الكاميرا مرفوضة / Caméra refusée ('+(e2.name||'')+')'); return; } }
     var mt=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp8,opus','video/webm'].filter(function(t){ return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t); })[0];
     vChunks=[]; videoData=null; vBusy=true;
-    try{ vRec=new MediaRecorder(vStream,mt?{mimeType:mt,videoBitsPerSecond:200000,audioBitsPerSecond:24000}:{videoBitsPerSecond:200000,audioBitsPerSecond:24000}); }catch(e){ vRec=new MediaRecorder(vStream); }
+    try{ vRec=new MediaRecorder(vStream,mt?{mimeType:mt,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}:{videoBitsPerSecond:5000000,audioBitsPerSecond:128000}); }catch(e){ vRec=new MediaRecorder(vStream); }
     vRec.ondataavailable=function(e){ if(e.data&&e.data.size) vChunks.push(e.data); };
     vRec.onstop=function(){
       try{ vStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
@@ -541,7 +541,7 @@ function mapLink(){
         var hh=Object.assign({Prefer:'resolution=merge-duplicates,return=minimal'},HJ); Object.keys(hh).forEach(function(k){ x.setRequestHeader(k,hh[k]); });
         x.upload.onprogress=function(e){ if(e.lengthComputable){ var pc=Math.round(e.loaded/e.total*100); b.textContent='⏳ '+pc+'%'; $('qmInfo').textContent='📤 '+pc+'%'; } };
         x.onload=function(){ res({ok:x.status>=200&&x.status<300,status:x.status,txt:x.responseText||''}); };
-        x.onerror=function(){ rej(new Error('Réseau / شبكة')); }; x.ontimeout=function(){ rej(new Error('Timeout')); }; x.timeout=60000;
+        x.onerror=function(){ rej(new Error('Réseau / شبكة')); }; x.ontimeout=function(){ rej(new Error('Timeout')); }; x.timeout=180000;
         b.textContent='⏳ 0%'; x.send(body);
       });
       b.textContent=lab;
@@ -734,7 +734,7 @@ function mapLink(){
     if(!S.stream||!S.pc) return; var old=S.stream.getVideoTracks()[0]; if(!old) return;
     var f=S.facing==='user'?'environment':'user';
     try{
-      var ns=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:f},width:{ideal:640},height:{ideal:480}}}); var nt=ns.getVideoTracks()[0];
+      var ns=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:f},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}}); var nt=ns.getVideoTracks()[0];
       var snd=S.pc.getSenders().find(function(x){ return x.track&&x.track.kind==='video'; }); if(snd) await snd.replaceTrack(nt);
       S.stream.removeTrack(old); old.stop(); S.stream.addTrack(nt); nt.enabled=!S.camOff; S.facing=f; $('vcLocal').srcObject=S.stream; ui();
     }catch(e){}
@@ -767,7 +767,7 @@ function mapLink(){
   document.addEventListener('visibilitychange',function(){ if(!document.hidden&&S.st!=='idle') takeWL(); });
   async function getMedia(wantV){
     var a={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
-    if(wantV){ try{ return {stream:await navigator.mediaDevices.getUserMedia({audio:a,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24}}}),video:true}; }catch(e){} }
+    if(wantV){ try{ return {stream:await navigator.mediaDevices.getUserMedia({audio:a,video:{facingMode:'user',width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}}),video:true}; }catch(e){} }
     return {stream:await navigator.mediaDevices.getUserMedia({audio:a,video:false}),video:false};
   }
 
@@ -849,9 +849,10 @@ function mapLink(){
   function fail(){ if(S.peer) tx(S.peer,{t:'bye'}); cleanup('⚠️ خطأ في الربط / Erreur de liaison'); }
 
   /* WebRTC */
+  function vMaxBr(sn){ try{ if(!sn||!sn.getParameters) return; var p=sn.getParameters(); if(!p.encodings||!p.encodings.length) p.encodings=[{}]; p.encodings[0].maxBitrate=4500000; p.encodings[0].maxFramerate=30; p.degradationPreference='maintain-resolution'; var r=sn.setParameters(p); if(r&&r.catch) r.catch(function(){}); }catch(e){} }
   function mkPc(){
     var pc=S.pc=new RTCPeerConnection(ICE);
-    if(S.stream) S.stream.getTracks().forEach(function(t){ pc.addTrack(t,S.stream); });
+    if(S.stream) S.stream.getTracks().forEach(function(t){ var sn=pc.addTrack(t,S.stream); if(t.kind==='video') vMaxBr(sn); });
     var hasA=!!(S.stream&&S.stream.getAudioTracks().length), hasV=!!(S.stream&&S.stream.getVideoTracks().length);
     if(!hasA){ try{ pc.addTransceiver('audio',{direction:'recvonly'}); }catch(e){} }
     if(S.video&&!hasV){ try{ pc.addTransceiver('video',{direction:'recvonly'}); }catch(e){} }
