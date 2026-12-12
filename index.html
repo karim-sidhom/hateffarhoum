@@ -207,6 +207,8 @@ button{font-family:inherit}
 #invGrid a,#invGrid button{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 8px;border-radius:12px;border:0;color:#fff;text-decoration:none;font:700 14px system-ui,sans-serif;cursor:pointer}
 #invGrid .wa{background:#1fa855}#invGrid .ms{background:#7b3fe4}#invGrid .fb{background:#1877f2}#invGrid .sm{background:#2f66e0}
 #invGrid .cp{grid-column:1/-1;background:linear-gradient(160deg,var(--gold2),#c79a1c);color:#2a2000}
+#invGrid .ct{grid-column:1/-1;display:none;background:#12994a;padding:14px 8px;font-size:15px}
+#invGrid .mo{grid-column:1/-1;display:none;background:rgba(255,255,255,.14)}
 #invLink{width:100%;font-size:12px!important;text-align:center}
 </style>
 </head>
@@ -312,11 +314,13 @@ button{font-family:inherit}
   <h2>Inviter des amis · ادعُ أصدقاءك</h2>
   <p id="invSub"></p>
   <div id="invGrid">
+    <button type="button" class="ct" id="invCt">📇 Choisir dans mes contacts · من جهات الاتصال</button>
     <a class="wa" id="invWa" target="_blank" rel="noopener">WhatsApp</a>
     <a class="ms" id="invMs" target="_blank" rel="noopener">Messenger</a>
     <a class="fb" id="invFb" target="_blank" rel="noopener">Facebook</a>
     <a class="sm" id="invSm">SMS</a>
     <button type="button" class="cp" id="invCp">📋 Copier le lien · نسخ الرابط</button>
+    <button type="button" class="mo" id="invMo">↗️ Autres applis · تطبيقات أخرى</button>
   </div>
   <input id="invLink" readonly>
   <div class="row"><button type="button" class="no" id="invNo">Fermer · إغلاق</button></div>
@@ -1430,7 +1434,23 @@ function mapLink(){
     $('invSm').href='sms:?&body='+e(full);
     $('invLink').value=url;
     $('invCp').onclick=function(){ copy(full); };
+    /* contacts du téléphone (Chrome Android) → SMS direct au numéro choisi */
+    $('invCt').style.display=canPick()?'flex':'none';
+    $('invCt').onclick=function(){ pickContact(full); };
+    $('invMo').style.display=navigator.share?'flex':'none';
+    $('invMo').onclick=function(){ navigator.share({title:'Messagerie · رسائل',text:invText(),url:url}).catch(function(){}); };
     $('invBox').style.display='flex';
+  }
+  function canPick(){ return !!(navigator.contacts&&navigator.contacts.select&&window.isSecureContext); }
+  function pickContact(full){
+    navigator.contacts.select(['name','tel'],{multiple:false}).then(function(list){
+      var c=list&&list[0]; if(!c) return;
+      var tel=((c.tel||[])[0]||'').replace(/[^\d+]/g,'');
+      if(!tel){ toast('Ce contact n\'a pas de numéro · لا يوجد رقم'); return; }
+      var nm=((c.name||[])[0]||'').trim();
+      toast('📩 SMS → '+(nm||tel),2500);
+      location.href='sms:'+tel+'?body='+encodeURIComponent(full);
+    }).catch(function(){ toast('Contacts non disponibles · جهات الاتصال غير متاحة'); });
   }
   $('invNo').onclick=function(){ $('invBox').style.display='none'; };
   $('invBox').addEventListener('click',function(e){ if(e.target===this) this.style.display='none'; });
@@ -1438,6 +1458,7 @@ function mapLink(){
     if(!pairCode){ toast('Choisissez d\'abord un canal · اختر قناة أولاً'); $('cfg').click(); return; }
     if(location.protocol==='file:'){ toast('⚠️ Ouvrez l\'app depuis son adresse https pour que le lien marche',5000); }
     var data={title:'Messagerie · رسائل',text:invText(),url:invUrl()};
+    if(canPick()){ showBox(); return; } /* Android : on montre d'abord « Choisir dans mes contacts » */
     if(navigator.share&&(!navigator.canShare||navigator.canShare(data))){
       navigator.share(data).catch(function(err){ if(!err||err.name!=='AbortError') showBox(); });
     } else showBox();
