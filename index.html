@@ -210,6 +210,27 @@ button{font-family:inherit}
 #invGrid .ct{grid-column:1/-1;display:none;background:#12994a;padding:14px 8px;font-size:15px}
 #invGrid .mo{grid-column:1/-1;display:none;background:rgba(255,255,255,.14)}
 #invLink{width:100%;font-size:12px!important;text-align:center}
+/* chiffrement de bout en bout */
+.sec-ok{color:#2ee66b}.sec-warn{color:#ff7b7b}.sec-plain{color:#f3d97a}
+.who{cursor:pointer}
+.on .sl{font-weight:700}
+#e2eBox{z-index:100009}
+#e2eBox .bx{text-align:center}
+#e2eBox h2{margin:0 0 2px;font-size:18px}
+#e2eWho{margin:0 0 6px;font-weight:700;color:var(--gold2)}
+#e2eImg{width:176px;height:176px;margin:8px auto;display:grid;grid-template-columns:repeat(8,1fr);border-radius:10px;overflow:hidden;border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#e2eImg i{display:block}
+#e2eEmo{font-size:34px;letter-spacing:6px;margin:4px 0}
+#e2eHex{font:700 14px/1.6 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;background:rgba(255,255,255,.08);border-radius:12px;padding:8px;margin:6px 0;white-space:pre;overflow-x:auto}
+#e2eHex:empty{display:none}
+#e2eBox .ex{font-size:12.5px;opacity:.85;line-height:1.5;margin:6px 0}
+#e2eSt{font-weight:700;margin:6px 0 10px;line-height:1.4}
+#e2eBox .row{flex-direction:column}
+#e2eBox .row button{width:100%}
+#qmSec{font-size:12px;font-weight:700;margin:0 0 6px;min-height:15px}
+#qmRsec{font-size:12px;font-weight:700;text-align:center;margin-bottom:6px}
+#vcSec{font-size:12px;font-weight:700;margin-top:3px;min-height:0}
+#meCard .mc .lk{margin-inline-start:4px}
 </style>
 </head>
 <body>
@@ -268,6 +289,7 @@ button{font-family:inherit}
 <!-- Envoi : message, vocal, photo, vidéo courte -->
 <div id="qmSend" class="ov"><div class="bx">
   <b id="qmTo"></b>
+  <div id="qmSec"></div>
   <textarea id="qmTxt" maxlength="300" placeholder="اكتب رسالتك / Votre message…"></textarea>
   <div id="qmVoice">
     <button type="button" id="qmRec"><svg class="ic"><use href="#i-mic"/></svg><span>Vocal</span></button>
@@ -295,7 +317,7 @@ button{font-family:inherit}
 
 <!-- Réception -->
 <div id="qmRecv" class="ov"><div class="bx">
-  <div id="qmRfrom"></div><div id="qmRtx"></div>
+  <div id="qmRfrom"></div><div id="qmRsec"></div><div id="qmRtx"></div>
   <img id="qmRimg" alt=""><video id="qmRvid" controls playsinline></video><audio id="qmRaud" controls></audio>
   <a id="qmRfile" target="_blank" rel="noopener"><svg class="ic"><use href="#i-file"/></svg><span id="qmRfname"></span><b>⬇️ Ouvrir</b></a>
   <button id="qmOk">OK</button>
@@ -303,11 +325,23 @@ button{font-family:inherit}
 
 <!-- Appel -->
 <div id="vcVid"><video id="vcRemote" autoplay playsinline muted></video><video id="vcLocal" autoplay playsinline muted></video></div>
-<div id="vcCard" role="dialog" aria-live="assertive"><div id="vcWho"></div><div id="vcSub"></div><div id="vcRec"></div><div id="vcBtns"></div><button id="vcTap">🔊 المس لتفعيل الصوت / Touchez pour activer le son</button></div>
+<div id="vcCard" role="dialog" aria-live="assertive"><div id="vcWho"></div><div id="vcSec"></div><div id="vcSub"></div><div id="vcRec"></div><div id="vcBtns"></div><button id="vcTap">🔊 المس لتفعيل الصوت / Touchez pour activer le son</button></div>
 <audio id="vcAudio" autoplay playsinline></audio>
 <a id="mapFab" href="https://farhoum2.kieda.online" aria-label="Carte"><svg class="ic"><use href="#i-map"/></svg>Carte<small>الخريطة</small></a>
 <div id="grpCard"><div id="grpTtl"></div><div id="grpList"></div><div id="grpBtns"></div></div>
 <div id="grpAudio" style="display:none"></div>
+
+<!-- Clé de chiffrement (comme les chats secrets Telegram) -->
+<div id="e2eBox" class="ov"><div class="bx">
+  <h2>🔒 Clé de chiffrement · مفتاح التشفير</h2>
+  <div id="e2eWho"></div>
+  <div id="e2eImg"></div>
+  <div id="e2eEmo"></div>
+  <pre id="e2eHex"></pre>
+  <p class="ex">Cette image et ce code viennent de la clé secrète entre vous deux. S’ils sont <b>identiques</b> sur le téléphone de l’autre personne, vos messages, photos, vocaux et appels sont chiffrés de bout en bout : personne, même pas le serveur, ne peut les lire.<br>إذا كانت الصورة والرمز متطابقة عند الطرف الآخر، فمحادثتكم مشفّرة بالكامل.</p>
+  <div id="e2eSt"></div>
+  <div class="row"><button type="button" class="gold" id="e2eOk"></button><button type="button" class="no" id="e2eNo">Fermer · إغلاق</button></div>
+</div></div>
 
 <!-- Inviter des amis (si le téléphone n'a pas de menu de partage) -->
 <div id="invBox" class="ov"><div class="bx">
@@ -395,14 +429,188 @@ function renderMe(){
   var info=document.createElement('div'); info.className='info';
   var n=document.createElement('div'); n.className='mn'; n.textContent=pairName;
   var c=document.createElement('div'); c.className='mc'; c.innerHTML='<svg class="ic"><use href="#i-radio"/></svg>'; var ct=document.createElement('span'); ct.textContent=pairCode; c.appendChild(ct);
+  var lk=document.createElement('span'); lk.className='lk '+(E2E.ok()?'sec-ok':'sec-plain'); lk.textContent=E2E.ok()?'· 🔒 Chiffré':'· 🔓 Non chiffré'; c.appendChild(lk);
   info.appendChild(n); info.appendChild(c); m.appendChild(pic); m.appendChild(info);
 }
 function clean(c){ return String(c||'').trim().toLowerCase().replace(/[^a-z0-9_-]/g,''); }
 
+/* =================== 0. Chiffrement de bout en bout (E2EE) ===================
+   - Chaque appareil a une paire de clés ECDH P-256 ; la clé privée est créée
+     NON EXTRACTIBLE et gardée dans IndexedDB : elle ne quitte jamais le téléphone.
+   - Chaque message : clé éphémère + clé fixe de l'expéditeur → HKDF-SHA256 → AES-256-GCM.
+     Le serveur ne voit que du bruit. L'expéditeur est authentifié (sa clé fixe entre dans le calcul).
+   - Données liées (AAD) : id, heure, expéditeur, destinataire → impossible de rejouer / détourner un message.
+   - Clés « épinglées » à la première rencontre (TOFU) + alerte si la clé d'un contact change.
+   - Code de sécurité (image + emojis + hex) à comparer de vive voix, comme Telegram.
+   - Appels : l'offre/réponse WebRTC (empreintes DTLS) est chiffrée → pas d'homme du milieu.
+   ============================================================================ */
+var E2E=(function(){
+  var C=(window.crypto&&crypto.subtle)||null, te=new TextEncoder(), td=new TextDecoder();
+  var CURVE={name:'ECDH',namedCurve:'P-256'};
+  var me={priv:null,pk:''}, enabled=false, keys={}, PIN='e2e_pins', LAST='e2e_pub_last';
+  function b64(u8){ var s='', K=0x8000; for(var i=0;i<u8.length;i+=K) s+=String.fromCharCode.apply(null,u8.subarray(i,i+K)); return btoa(s); }
+  function unb64(s){ var b=atob(String(s)), n=b.length, u=new Uint8Array(n); for(var i=0;i<n;i++) u[i]=b.charCodeAt(i); return u; }
+  function cat(){ var n=0,i,o=0; for(i=0;i<arguments.length;i++) n+=arguments[i].length; var r=new Uint8Array(n); for(i=0;i<arguments.length;i++){ r.set(arguments[i],o); o+=arguments[i].length; } return r; }
+  function validPk(s){ try{ if(typeof s!=='string'||s.length!==88) return false; var u=unb64(s); return u.length===65&&u[0]===4; }catch(e){ return false; } }
+  /* ---- épinglage des clés des contacts ---- */
+  function pins(){ try{ return JSON.parse(localStorage.getItem(PIN)||'{}')||{}; }catch(e){ return {}; } }
+  function pinState(dev,pk){ var p=pins()[dev]; if(!pk) return p?'lost':'none'; if(!p) return 'new'; if(p.pk!==pk) return 'changed'; return p.ok?'verified':'known'; }
+  function pin(dev,pk,ok){ var p=pins(); p[dev]={pk:pk,ok:!!ok,t:Date.now()}; try{ localStorage.setItem(PIN,JSON.stringify(p)); }catch(e){} }
+  /* ---- stockage de MA clé (IndexedDB, clé privée non extractible) ---- */
+  function idb(){ return new Promise(function(res,rej){ if(!window.indexedDB){ rej(new Error('idb')); return; } var r=indexedDB.open('e2e_keys',1); r.onupgradeneeded=function(){ r.result.createObjectStore('k'); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }); }
+  function idbOp(db,mode,fn){ return new Promise(function(res,rej){ var tx=db.transaction('k',mode), q=fn(tx.objectStore('k')); tx.oncomplete=function(){ res(q&&q.result); }; tx.onerror=tx.onabort=function(){ rej(tx.error); }; }); }
+  async function loadOrCreate(){
+    try{
+      var db=await idb(), kp=await idbOp(db,'readonly',function(s){ return s.get('me'); });
+      if(kp&&kp.privateKey&&kp.publicKey) return kp;
+      kp=await C.generateKey(CURVE,false,['deriveBits']);
+      await idbOp(db,'readwrite',function(s){ return s.put({privateKey:kp.privateKey,publicKey:kp.publicKey},'me'); });
+      return kp;
+    }catch(e){}
+    /* secours (navigation privée sans IndexedDB) : clé gardée dans le stockage local */
+    try{ var j=JSON.parse(localStorage.getItem('e2e_jwk')||'null');
+      if(j) return {privateKey:await C.importKey('jwk',j.priv,CURVE,false,['deriveBits']),publicKey:await C.importKey('jwk',j.pub,CURVE,true,[])}; }catch(e){}
+    var k2=await C.generateKey(CURVE,true,['deriveBits']);
+    try{ localStorage.setItem('e2e_jwk',JSON.stringify({priv:await C.exportKey('jwk',k2.privateKey),pub:await C.exportKey('jwk',k2.publicKey)})); }catch(e){}
+    return k2;
+  }
+  /* ---- publication de ma clé publique + surveillance d'un remplacement ---- */
+  function putKey(){ return fetch(REST+'?on_conflict=kind,key',{method:'POST',headers:Object.assign({Prefer:'resolution=merge-duplicates,return=minimal'},HJ),
+      body:JSON.stringify([{kind:'e2ekey',key:DEV,data:{pk:me.pk,v:1,t:Date.now()},updated_at:new Date().toISOString()}])})
+    .then(function(r){ if(r.ok) try{ localStorage.setItem(LAST,me.pk); }catch(e){} }).catch(function(){}); }
+  async function selfCheck(){
+    try{
+      var r=await fetch(REST+'?kind=eq.e2ekey&key=eq.'+encodeURIComponent(DEV)+'&select=data&limit=1',{headers:{apikey:KEY},cache:'no-store'});
+      if(!r.ok) return; var rows=await r.json(), d=rows[0]&&rows[0].data, cur=d&&d.pk;
+      if(cur===me.pk) return;
+      var last=''; try{ last=localStorage.getItem(LAST)||''; }catch(e){}
+      if(cur&&last===me.pk) toast('🛡️ Quelqu’un a essayé de remplacer votre clé de chiffrement – rétablie · تمت حماية مفتاحك',6000);
+      putKey();
+    }catch(e){}
+  }
+  var ready=(async function(){
+    if(!C||window.isSecureContext===false) throw new Error('WebCrypto indisponible (HTTPS requis)');
+    var kp=await loadOrCreate();
+    me.priv=kp.privateKey; me.pk=b64(new Uint8Array(await C.exportKey('raw',kp.publicKey)));
+    enabled=true; selfCheck(); setInterval(selfCheck,60000);
+    try{ if(typeof renderMe==='function') renderMe(); }catch(e){}
+  })();
+  ready.catch(function(e){ enabled=false; try{ console.warn('E2E désactivé :',e&&e.message); }catch(x){} });
+  /* ---- clés des contacts ---- */
+  function hint(dev,pk){ if(validPk(pk)&&(!keys[dev]||keys[dev].pk!==pk)) keys[dev]={pk:pk,at:0}; }
+  async function peerKey(dev,force){
+    var c=keys[dev]; if(c&&c.at&&!force&&Date.now()-c.at<60000) return c.pk;
+    try{
+      var r=await fetch(REST+'?kind=eq.e2ekey&key=eq.'+encodeURIComponent(dev)+'&select=data&limit=1',{headers:{apikey:KEY},cache:'no-store'});
+      if(r.ok){ var rows=await r.json(), d=rows[0]&&rows[0].data, pk=(d&&validPk(d.pk))?d.pk:(c?c.pk:''); keys[dev]={pk:pk,at:Date.now()}; return pk; }
+    }catch(e){}
+    return c?c.pk:'';
+  }
+  /* ---- primitives ---- */
+  function impPub(pkB64){ if(!validPk(pkB64)) throw new Error('clé invalide'); return C.importKey('raw',unb64(pkB64),CURVE,true,[]); }
+  async function dh(priv,pub){ return new Uint8Array(await C.deriveBits({name:'ECDH',public:pub},priv,256)); }
+  async function kdf(ikm,salt,label){ var k=await C.importKey('raw',ikm,'HKDF',false,['deriveKey']);
+    return C.deriveKey({name:'HKDF',hash:'SHA-256',salt:salt,info:te.encode('shk-e2e-v1|'+label)},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }
+  async function seal(peerPk,plain,aad,label){
+    var P=await impPub(peerPk), eph=await C.generateKey(CURVE,true,['deriveBits']);
+    var epk=new Uint8Array(await C.exportKey('raw',eph.publicKey));
+    var key=await kdf(cat(await dh(eph.privateKey,P),await dh(me.priv,P)),cat(epk,unb64(me.pk),unb64(peerPk)),label);
+    var iv=crypto.getRandomValues(new Uint8Array(12));
+    var ct=new Uint8Array(await C.encrypt({name:'AES-GCM',iv:iv,additionalData:te.encode(aad),tagLength:128},key,plain));
+    return {spk:me.pk,epk:b64(epk),iv:b64(iv),ct:b64(ct)};
+  }
+  async function unseal(o,aad,label){
+    if(!enabled) await ready;
+    var S=await impPub(o.spk), E=await impPub(o.epk), iv=unb64(o.iv); if(iv.length!==12) throw new Error('iv');
+    var key=await kdf(cat(await dh(me.priv,E),await dh(me.priv,S)),cat(unb64(o.epk),unb64(o.spk),unb64(me.pk)),label);
+    return new Uint8Array(await C.decrypt({name:'AES-GCM',iv:iv,additionalData:te.encode(aad),tagLength:128},key,unb64(o.ct)));
+  }
+  async function gz(u8,comp){ var s=new Blob([u8]).stream().pipeThrough(comp?new CompressionStream('gzip'):new DecompressionStream('gzip')); return new Uint8Array(await new Response(s).arrayBuffer()); }
+  /* à la réception : épingle la clé si nouvelle, signale si elle a changé */
+  function trust(dev,pk){ var st=pinState(dev,pk); if(st==='new'||st==='changed') pin(dev,pk,false); return st; }
+  /* ---- messages ---- */
+  async function encMsg(to,peerPk,dd){
+    if(!enabled) await ready;
+    var raw=te.encode(JSON.stringify(dd)), z=0;
+    if(raw.length>4096&&window.CompressionStream&&window.DecompressionStream){ try{ raw=await gz(raw,true); z=1; }catch(e){ raw=te.encode(JSON.stringify(dd)); z=0; } }
+    var s=await seal(peerPk,raw,'msg|'+dd.id+'|'+dd.t+'|'+DEV+'|'+to,'msg');
+    return {e2e:1,v:1,id:dd.id,t:dd.t,sd:DEV,z:z,spk:s.spk,epk:s.epk,iv:s.iv,ct:s.ct};
+  }
+  async function decMsg(o){
+    if(o.v!==1||!o.sd||!validPk(o.spk)) throw new Error('format');
+    var raw=await unseal(o,'msg|'+o.id+'|'+o.t+'|'+o.sd+'|'+DEV,'msg');
+    if(o.z) raw=await gz(raw,false);
+    var d=JSON.parse(td.decode(raw));
+    if(!d||String(d.id)!==String(o.id)||Number(d.t)!==Number(o.t)) throw new Error('incohérent');
+    d.__e2e={state:trust(o.sd,o.spk),dev:o.sd};
+    return d;
+  }
+  /* ---- signalisation d'appel (offre / réponse SDP) ---- */
+  async function sealSig(peer,obj,sid,kind){
+    try{ var pk=await peerKey(peer); if(!pk) return {sdp:obj,enc:false}; if(!enabled) await ready;
+      var s=await seal(pk,te.encode(JSON.stringify(obj)),'sig|'+kind+'|'+sid+'|'+DEV+'|'+peer,'sig');
+      s.e2e=1; return {sdp:s,enc:true};
+    }catch(e){ return {sdp:obj,enc:false}; }
+  }
+  async function openSig(from,field,sid,kind){
+    if(!field||!field.e2e) return {sdp:field,enc:false,state:pinState(from,'')};
+    var raw=await unseal(field,'sig|'+kind+'|'+sid+'|'+from+'|'+DEV,'sig');
+    var obj=JSON.parse(td.decode(raw)); if(!obj||typeof obj.sdp!=='string') throw new Error('sdp');
+    return {sdp:obj,enc:true,state:trust(from,field.spk)};
+  }
+  /* ---- code de sécurité (identique des deux côtés) ---- */
+  var EMO=['🐶','🐱','🦁','🐯','🦊','🐻','🐼','🐨','🐸','🐵','🐔','🐧','🦉','🐢','🐙','🦋','🐝','🐞','🐬','🐳','🦈','🐘','🦒','🐪','🐎','🦄','🌵','🌲','🌻','🌹','🍁','🍄','🌙','⭐','🌞','⚡','🔥','❄️','🌈','💧','🍎','🍋','🍌','🍉','🍇','🍓','🍒','🥕','🌽','🍕','🍔','🍩','🎂','☕','⚽','🏀','🎸','🎲','🚀','✈️','🚗','⚓','🔑','💎'];
+  async function safety(peerPk){
+    if(!enabled) await ready;
+    var a=me.pk, b=peerPk, s=a<b?a+'|'+b:b+'|'+a;
+    var h=new Uint8Array(await C.digest('SHA-256',te.encode('shk-safety-v1|'+s)));
+    var hex=Array.from(h).map(function(x){ return ('0'+x.toString(16)).slice(-2); }).join('');
+    var lines=[]; for(var i=0;i<64;i+=16) lines.push(hex.slice(i,i+16).match(/.{4}/g).join(' '));
+    return {bytes:h,hex:lines.join('\n'),emo:[16,17,18,19].map(function(i){ return EMO[h[i]&63]; }).join('')};
+  }
+  async function emoFor(dev){ try{ var pk=await peerKey(dev); return pk?(await safety(pk)).emo:''; }catch(e){ return ''; } }
+  /* ---- textes d'état ---- */
+  function label(dev,pk){
+    var st=pinState(dev,pk);
+    if(st==='verified') return {txt:'🔒✅ Vérifié',cls:'sec-ok'};
+    if(st==='changed') return {txt:'⚠️ Clé changée',cls:'sec-warn'};
+    if(st==='new'||st==='known') return {txt:'🔒 Chiffré',cls:'sec-ok'};
+    if(st==='lost') return {txt:'⚠️ Chiffrement perdu',cls:'sec-warn'};
+    return {txt:'🔓 Non chiffré',cls:'sec-plain'};
+  }
+  /* ---- fenêtre « Clé de chiffrement » (style Telegram) ---- */
+  var COL=['#ffffff','#d5e6f3','#2d5775','#2f99c9'];
+  async function showKey(dev,name,pkHint){
+    var box=$('e2eBox'); name=name||'L’autre personne';
+    $('e2eWho').textContent=name; $('e2eImg').innerHTML=''; $('e2eEmo').textContent='⏳'; $('e2eHex').textContent=''; $('e2eSt').textContent=''; $('e2eSt').className='';
+    var okB=$('e2eOk'); okB.style.display='none'; box.style.display='flex';
+    if(!enabled){ try{ await ready; }catch(e){ $('e2eEmo').textContent='⚠️'; $('e2eSt').textContent='Chiffrement impossible sur ce navigateur (ouvrez l’app en https).'; $('e2eSt').className='sec-warn'; return; } }
+    var pk=await peerKey(dev,true)||pkHint||'';
+    if(!pk){ $('e2eEmo').textContent='🔓'; $('e2eSt').className='sec-plain';
+      $('e2eSt').textContent=name+' utilise une ancienne version sans chiffrement. Demandez-lui de recharger l’application. · يستعمل نسخة قديمة بدون تشفير'; return; }
+    var sf=await safety(pk), g=$('e2eImg');
+    for(var i=0;i<64;i++){ var c=document.createElement('i'); c.style.background=COL[(sf.bytes[i>>2]>>((i&3)*2))&3]; g.appendChild(c); }
+    $('e2eEmo').textContent=sf.emo; $('e2eHex').textContent=sf.hex;
+    function paint(){
+      var st=pinState(dev,pk), s=$('e2eSt');
+      if(st==='verified'){ s.textContent='✅ Vérifié · تم التحقق'; s.className='sec-ok'; okB.textContent='Retirer la vérification'; okB.className='no'; }
+      else { s.textContent=st==='changed'?'⚠️ La clé de '+name+' a changé (nouveau téléphone… ou interception). Vérifiez à nouveau ! · تغيّر المفتاح':'🔒 Chiffré, pas encore vérifié · مشفّر، لم يتم التحقق'; s.className=st==='changed'?'sec-warn':'';
+        okB.textContent='✅ Les codes sont identiques · متطابق'; okB.className='gold'; }
+      okB.style.display='block';
+    }
+    okB.onclick=function(){ var st=pinState(dev,pk); pin(dev,pk,st!=='verified'); paint(); listKey=''; renderList(); };
+    paint();
+  }
+  return {ready:ready,ok:function(){ return enabled; },pk:function(){ return enabled?me.pk:''; },validPk:validPk,hint:hint,peerKey:peerKey,
+    pinState:pinState,pin:pin,encMsg:encMsg,decMsg:decMsg,sealSig:sealSig,openSig:openSig,emoFor:emoFor,label:label,showKey:showKey};
+})();
+$('e2eNo').onclick=function(){ $('e2eBox').style.display='none'; };
+$('e2eBox').addEventListener('click',function(e){ if(e.target===this) this.style.display='none'; });
+
 /* =================== 1. Identité + liste des membres =================== */
 var members=[], listKey='';
 function renderList(){
-  var key=members.map(function(m){ return m.dev+'|'+m.name+'|'+(m.avatar?m.avatar.length:0); }).join(',');
+  var key=members.map(function(m){ return m.dev+'|'+m.name+'|'+(m.avatar?m.avatar.length:0)+'|'+E2E.pinState(m.dev,m.pk); }).join(',');
   if(key===listKey) return; listKey=key;
   var box=$('list'); box.innerHTML='';
   if(!members.length){ box.innerHTML='<div id="empty"><svg class="ic"><use href="#i-radio"/></svg>Personne sur le canal <b></b> pour le moment.<br>لا أحد على هذه القناة حالياً.</div>'; box.querySelector('b').textContent=pairCode; return; }
@@ -413,7 +621,9 @@ function renderList(){
     var nm0=m.name||'?', hue=hueOf(nm0);
     var av=document.createElement('div'); av.className='av'; var ph=document.createElement('div'); ph.className='ph'; fillAvatar(ph,nm0,m.avatar); av.appendChild(ph); av.style.background='linear-gradient(135deg,hsl('+hue+',70%,55%),hsl('+((hue+40)%360)+',70%,38%))';
     var t=document.createElement('div'); var n=document.createElement('div'); n.className='nm'; n.textContent=m.name||'L’autre personne';
-    var o=document.createElement('div'); o.className='on'; o.textContent='En ligne · متصل'; t.appendChild(n); t.appendChild(o);
+    var o=document.createElement('div'); o.className='on'; var sl=E2E.label(m.dev,m.pk), ss=document.createElement('span'); ss.className='sl '+sl.cls; ss.textContent=sl.txt; o.appendChild(ss); o.appendChild(document.createTextNode(' · En ligne'));
+    t.appendChild(n); t.appendChild(o);
+    w.title='Clé de chiffrement'; w.onclick=function(){ E2E.showKey(m.dev,m.name,m.pk); };
     w.appendChild(av); w.appendChild(t); c.appendChild(w);
     var a=document.createElement('div'); a.className='acts';
     function b(cls,ic,lab,fn){ var x=document.createElement('button'); x.type='button'; x.className=cls; x.title=lab; x.setAttribute('aria-label',lab); x.innerHTML='<svg class="ic"><use href="#i-'+ic+'"/></svg>'; x.onclick=fn; a.appendChild(x); }
@@ -428,7 +638,7 @@ function showStatus(extra){ $('st').textContent=pairCode?(pairCode+' · '+member
 
 async function pairPush(){
   if(!pairCode||!pairName) return;
-  var d={t:Date.now(),dev:DEV,name:pairName,sos:false,annex:1}; if(myAvatar) d.av=avHash(myAvatar); if(window.__roomOn) d.room=1; if(myPos){ d.lat=myPos.lat; d.lon=myPos.lon; }
+  var d={t:Date.now(),dev:DEV,name:pairName,sos:false,annex:1}; if(myAvatar) d.av=avHash(myAvatar); if(window.__roomOn) d.room=1; if(E2E.ok()) d.pk=E2E.pk(); if(myPos){ d.lat=myPos.lat; d.lon=myPos.lon; }
   try{
     await fetch(REST+'?on_conflict=kind,key',{method:'POST',headers:Object.assign({Prefer:'resolution=merge-duplicates,return=minimal'},HJ),cache:'no-store',
       body:JSON.stringify([{kind:'pair',key:pairCode+'-'+PID,data:d,updated_at:new Date().toISOString()}])});
@@ -443,7 +653,8 @@ async function pairPoll(){
     rows.forEach(function(x){
       var d=x.data; if(!d||!d.dev||(d.t&&now-d.t>90000)) return;
       if(d.dev===DEV) return;
-      byDev[d.dev]={dev:d.dev,name:String(d.name||'').trim(),room:!!d.room,av:String(d.av||''),avatar:''};
+      var pk=E2E.validPk(d.pk)?d.pk:''; if(pk) E2E.hint(d.dev,pk);
+      byDev[d.dev]={dev:d.dev,name:String(d.name||'').trim(),room:!!d.room,av:String(d.av||''),avatar:'',pk:pk};
     });
     members=Object.keys(byDev).map(function(k){ return byDev[k]; }).sort(function(a,b){ return a.name.localeCompare(b.name); });
     members.forEach(function(m){ var c=avCache[m.dev]; if(m.av){ if(c&&c.v===m.av) m.avatar=c.a; else fetchAvatar(m.dev,m.av); } });
@@ -451,7 +662,7 @@ async function pairPoll(){
   }catch(e){ showStatus('réseau'); }
 }
 function startPairing(){
-  pushAvatar(); pairPush(); pairPoll();
+  pushAvatar(); pairPush(); pairPoll(); E2E.ready.then(pairPush,function(){});
   setInterval(pairPush,15000); setInterval(pairPoll,5000);
   /* position facultative : sans elle, la page principale (carte) ne vous affiche pas dans sa liste */
   try{ if(navigator.geolocation) navigator.geolocation.watchPosition(function(p){ myPos={lat:p.coords.latitude,lon:p.coords.longitude}; },function(){},{enableHighAccuracy:false,maximumAge:30000,timeout:20000}); }catch(e){}
@@ -634,6 +845,9 @@ function mapLink(){
 
   window.qMsgOpen=function(id,name,voice){
     target=id; tgtName=name||id; $('qmTxt').value=''; recReset(); photoReset(); fileReset(); vidStop(); vidReset(); setIcon(voice); $('qmSend').style.display='flex';
+    var qs=$('qmSec'); qs.className=''; qs.textContent='⏳ …'; var t0=id;
+    E2E.peerKey(id,true).then(function(pk){ if(target!==t0) return; var l=E2E.ok()?E2E.label(id,pk):{txt:'🔓 Chiffrement indisponible sur ce navigateur',cls:'sec-warn'};
+      qs.className=l.cls; qs.textContent=(l.cls==='sec-ok'?l.txt+' de bout en bout · مشفّر':l.txt); });
     if(voice) setTimeout(function(){ $('qmRec').click(); },80); else setTimeout(function(){ try{ $('qmTxt').focus(); }catch(e){} },50);
   };
   $('qmCancel').onclick=function(){ recStop(); recReset(); photoReset(); fileReset(); vidStop(); vidReset(); $('qmSend').style.display='none'; };
@@ -642,14 +856,23 @@ function mapLink(){
     if(vRec&&vRec.state==='recording'){ vidStop(); await new Promise(function(r){ setTimeout(r,600); }); }
     if(photoBusy||vBusy||fileBusy){ alert('⏳ En préparation, réessayez / قيد المعالجة'); return; }
     var t=$('qmTxt').value.trim(); if((!t&&!audioData&&!photoData&&!videoData&&!fileData)||!target) return;
-    var b=$('qmGo'), lab=b.textContent; b.disabled=true;
+    var b=$('qmGo'), lab=b.textContent;
+    /* ----- chiffrement de bout en bout ----- */
+    var to=target, peerPk=E2E.ok()?await E2E.peerKey(to,true):'', pst=E2E.pinState(to,peerPk);
+    if(peerPk){
+      if(pst==='changed'&&!confirm('⚠️ La clé de sécurité de '+tgtName+' a changé.\nNouveau téléphone… ou quelqu’un intercepte vos messages.\nVérifiez le code avec lui (touchez son nom). Envoyer quand même ?\n\nتغيّر مفتاح الأمان. هل تريد الإرسال؟')) return;
+      if(pst==='new'||pst==='changed') E2E.pin(to,peerPk,false);
+    } else if(!confirm((pst==='lost'?'⚠️ '+tgtName+' avait le chiffrement et ne l’a plus (possible attaque).\n':'⚠️ '+tgtName+' utilise une ancienne version.\n')+'Ce message partira SANS chiffrement : le serveur pourra le lire.\nEnvoyer quand même ?\n\nسيُرسل بدون تشفير. هل تريد المتابعة؟')) return;
+    b.disabled=true;
     try{
-      var dd={text:t,t:Date.now(),id:Math.random().toString(36).slice(2),from:pairName};
+      var dd={text:t,t:Date.now(),id:Array.from(crypto.getRandomValues(new Uint8Array(12))).map(function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''),from:pairName};
       if(audioData) dd.audio=audioData;
       if(photoData){ dd.photo=photoData; if(!t) dd.text='📷 Photo'; }
       if(videoData){ dd.video=videoData; if(!t&&!photoData) dd.text='🎥 Vidéo'; }
       if(fileData){ dd.file=fileData; if(!t&&!photoData&&!videoData) dd.text='📎 '+fileData.name; }
-      var body=JSON.stringify([{kind:'msg',key:target,data:dd,updated_at:new Date().toISOString()}]);
+      var payload=dd;
+      if(peerPk){ b.textContent='🔒 …'; $('qmInfo').textContent='🔒 Chiffrement… · تشفير'; payload=await E2E.encMsg(to,peerPk,dd); dd.__e2e={state:'out'}; }
+      var body=JSON.stringify([{kind:'msg',key:to,data:payload,updated_at:new Date().toISOString()}]); payload=null;
       var r=await new Promise(function(res,rej){
         var x=new XMLHttpRequest(); x.open('POST',REST+'?on_conflict=kind,key');
         var hh=Object.assign({Prefer:'resolution=merge-duplicates,return=minimal'},HJ); Object.keys(hh).forEach(function(k){ x.setRequestHeader(k,hh[k]); });
@@ -689,7 +912,7 @@ function mapLink(){
   function hDel(id){ return hTx('readwrite',function(os){ return os.delete(id); }).catch(function(){}); }
   function hClearAll(){ return hTx('readwrite',function(os){ return os.clear(); }).catch(function(){}); }
   function hSave(d,dir,who){
-    var m={id:dir+'_'+d.id,t:Number(d.t)||Date.now(),dir:dir,who:who||'',text:d.text||'',seen:dir==='out'};
+    var m={id:dir+'_'+d.id,t:Number(d.t)||Date.now(),dir:dir,who:who||'',text:d.text||'',seen:dir==='out',e2e:d.__e2e?1:0};
     ['photo','video','audio','file'].forEach(function(k){ if(d[k]) m[k]=d[k]; });
     return hPut(m);
   }
@@ -736,7 +959,7 @@ function mapLink(){
       a.slice(0,hShown).forEach(function(m){
         var it=el('div','hIt'+(m.dir==='out'?' out':'')), top=el('div','hTop');
         top.appendChild(el('b',null,(m.dir==='out'?'➡️ ':'👤 ')+(m.who||'?')));
-        top.appendChild(el('small',null,stamp(m.t)));
+        top.appendChild(el('small',null,(m.call||m.rec?'':m.e2e?'🔒 ':'🔓 ')+stamp(m.t)));
         top.appendChild(act('🗑️',function(){ if(confirm('Supprimer ce message ? · حذف الرسالة؟')) hDel(m.id).then(function(){ hRender(); hBadge(); }); }));
         it.appendChild(top);
         if(m.call){
@@ -784,6 +1007,10 @@ function mapLink(){
   var seen=''; try{ seen=localStorage.getItem('qm_seen_annex')||''; }catch(e){}
   function show(d){
     $('qmRfrom').textContent=d.from?('👤 '+d.from):'';
+    var rs=$('qmRsec'), es=d.__e2e&&d.__e2e.state;
+    if(!d.__e2e){ rs.className='sec-plain'; rs.textContent='🔓 Non chiffré · expéditeur non vérifié · غير مشفّر'; }
+    else if(es==='changed'){ rs.className='sec-warn'; rs.textContent='⚠️ La clé de sécurité de '+(d.from||'cette personne')+' a changé – vérifiez-la · تغيّر المفتاح'; }
+    else { rs.className='sec-ok'; rs.textContent=(es==='verified'?'🔒✅ Chiffré de bout en bout · vérifié':'🔒 Chiffré de bout en bout')+' · مشفّر'; }
     var df=(d.file&&d.file.data)?d.file:null;
     $('qmRtx').textContent=(d.video?'🎥 ':d.photo?'📷 ':d.audio?'🎤 ':df?'📎 ':'✉️ ')+(((d.photo&&d.text==='📷 Photo')||(d.video&&d.text==='🎥 Vidéo')||(df&&d.text==='📎 '+df.name))?'':(d.text||''));
     var rf=$('qmRfile');
@@ -805,7 +1032,12 @@ function mapLink(){
     try{ if(navigator.vibrate) navigator.vibrate([300,150,300,150,600]); }catch(e){}
   }
   $('qmOk').onclick=function(){ try{ $('qmRaud').pause(); $('qmRvid').pause(); }catch(e){} $('qmRecv').style.display='none'; };
+  var mBusy=false;
   async function poll(){
+    if(mBusy) return; mBusy=true;
+    try{ await poll1(); }finally{ mBusy=false; }
+  }
+  async function poll1(){
     try{
       var u=REST+'?kind=eq.msg&key=eq.'+encodeURIComponent(DEV);
       var r=await fetch(u+'&select=mid:data->>id,mt:data->>t&limit=1',{headers:{apikey:KEY},cache:'no-store'});
@@ -813,7 +1045,14 @@ function mapLink(){
       if(!x||!x.mid||x.mid===seen||Math.abs(Date.now()-Number(x.mt))>30*60000) return;
       var r2=await fetch(u+'&select=data&limit=1',{headers:{apikey:KEY},cache:'no-store'});
       if(!r2.ok) return; var full=await r2.json(); var d=full[0]&&full[0].data;
-      if(!d||!(d.text||d.audio||d.photo||d.video||d.file)||!d.id||d.id===seen) return;
+      if(!d||!d.id||d.id===seen) return;
+      if(d.e2e){
+        var oid=d.id;
+        try{ d=await E2E.decMsg(d); }
+        catch(err){ seen=oid; try{ localStorage.setItem('qm_seen_annex',seen); }catch(e){}
+          show({text:'⚠️ Message chiffré illisible (falsifié, ou navigateur trop ancien) · رسالة مشفّرة غير قابلة للقراءة',__e2e:{state:'bad'}}); return; }
+      }
+      if(!(d.text||d.audio||d.photo||d.video||d.file)) return;
       seen=d.id; try{ localStorage.setItem('qm_seen_annex',seen); }catch(e){} show(d); hSave(d,'in',d.from||'');
     }catch(e){}
   }
@@ -953,6 +1192,12 @@ function mapLink(){
     if(S.st==='idle'){ c.style.display='none'; c.className=''; $('vcTap').style.display='none'; return; }
     c.style.display='block'; c.className=(S.st==='ringing'?'ring':'')+(showVid?' v':'');
     $('vcWho').textContent=(S.name||AR_UNK);
+    var sc=$('vcSec'); sc.textContent=''; sc.className='';
+    if(S.st==='live'){
+      if(S.encIn&&S.encOut){ sc.className=S.keyWarn?'sec-warn':'sec-ok'; sc.textContent=(S.keyWarn?'⚠️ Clé changée – vérifiez':'🔒 Chiffré de bout en bout')+(S.emo?'  '+S.emo:'');
+        if(!S.emo&&!S.emoB){ S.emoB=1; var s0=S; E2E.emoFor(S.peer).then(function(e){ if(S===s0&&e){ S.emo=e; ui(); } }); } }
+      else { sc.className='sec-plain'; sc.textContent='🔐 Chiffré (non vérifié) · غير متحقق'; }
+    }
     var s=$('vcSub'); s.className=''; s.style.color='';
     if(S.st==='ringing'){ s.textContent=S.video?'مكالمة فيديو… / appel vidéo…':'يتصل بك… / vous appelle…'; bx.appendChild(btn('ok','رد / Décrocher',accept)); bx.appendChild(btn('no','رفض / Refuser',hang)); }
     else if(S.st==='calling'){ s.textContent='⏳ جارٍ الاتصال… / Appel en cours…'+(S.note?' '+S.note:''); if(S.video&&S.hasCam) bx.appendChild(btn('mu','🔄',flip)); bx.appendChild(btn('no','إلغاء / Annuler',hang)); }
@@ -1231,8 +1476,10 @@ function mapLink(){
       case 'recoff': recEnd(false,'⏹️ Enregistrement arrêté · توقف التسجيل'); break;
       case 'quota': cleanup('⏱️ الطرف الآخر استنفد 5 دقائق فيديو / L’autre personne a atteint sa limite vidéo (5 min/jour)'); break;
       case 'offer': if(S.role==='callee'&&!S.pc) answerOffer(o); break;
-      case 'answer': if(S.pc&&S.pc.signalingState==='have-local-offer') S.pc.setRemoteDescription({type:'answer',sdp:o.sdp.sdp}).then(flush).catch(function(){ fail(); }); break;
-      case 'ice': if(S.pc){ if(S.pc.remoteDescription&&S.pc.remoteDescription.type) S.pc.addIceCandidate(o.c).catch(function(){}); else S.pend.push(o.c); } break;
+      case 'answer': if(S.pc&&S.pc.signalingState==='have-local-offer'&&!S.ansB){ S.ansB=1; var apc=S.pc;
+          E2E.openSig(o.from,o.sdp,o.sid,'answer').then(function(r){ if(S.pc!==apc||apc.signalingState!=='have-local-offer') return; S.encIn=r.enc; if(r.state==='changed'||r.state==='lost') S.keyWarn=true;
+            return apc.setRemoteDescription({type:'answer',sdp:r.sdp.sdp}).then(flush); }).catch(function(){ if(S.pc===apc) fail(); }); } break;
+      case 'ice': if(S.pc&&S.pc.remoteDescription&&S.pc.remoteDescription.type) S.pc.addIceCandidate(o.c).catch(function(){}); else if(S.pend.length<80) S.pend.push(o.c); break;
     }
   }
   function flush(){ var q=S.pend; S.pend=[]; q.forEach(function(c){ if(S.pc) S.pc.addIceCandidate(c).catch(function(){}); }); }
@@ -1264,14 +1511,21 @@ function mapLink(){
     };
   }
   async function startOffer(){
-    try{ mkPc(); var o=await S.pc.createOffer(); await S.pc.setLocalDescription(o); tx(S.peer,{t:'offer',sdp:{type:o.type,sdp:o.sdp}}); }
+    try{ mkPc(); var pc=S.pc, o=await pc.createOffer(); await pc.setLocalDescription(o);
+      var w=await E2E.sealSig(S.peer,{type:o.type,sdp:o.sdp},S.sid,'offer'); if(S.pc!==pc) return;
+      S.encOut=w.enc; tx(S.peer,{t:'offer',sdp:w.sdp}); }
     catch(e){ fail(); }
   }
   async function answerOffer(o){
+    if(S.offB) return; S.offB=1; var s0=S;
     try{
-      mkPc(); await S.pc.setRemoteDescription({type:'offer',sdp:o.sdp.sdp}); flush();
-      var a=await S.pc.createAnswer(); await S.pc.setLocalDescription(a); tx(S.peer,{t:'answer',sdp:{type:a.type,sdp:a.sdp}});
-    }catch(e){ fail(); }
+      var r=await E2E.openSig(o.from,o.sdp,o.sid,'offer'); if(S!==s0||S.pc) return;
+      S.encIn=r.enc; if(r.state==='changed'||r.state==='lost') S.keyWarn=true;
+      mkPc(); var pc=S.pc; await pc.setRemoteDescription({type:'offer',sdp:r.sdp.sdp}); flush();
+      var a=await pc.createAnswer(); await pc.setLocalDescription(a);
+      var w=await E2E.sealSig(S.peer,{type:a.type,sdp:a.sdp},S.sid,'answer'); if(S.pc!==pc) return;
+      S.encOut=w.enc; tx(S.peer,{t:'answer',sdp:w.sdp});
+    }catch(e){ if(S===s0) fail(); }
   }
   $('vcTap').onclick=function(){ try{ $('vcRemote').play(); }catch(e){} $('vcAudio').play().then(function(){ $('vcTap').style.display='none'; }).catch(function(){}); };
 
@@ -1291,7 +1545,7 @@ function mapLink(){
     {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
     {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
     {urls:'turns:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]};
-  var ch=null, stream=null, peers={}, joined=false, muted=false, ref=0, helloTimers=[], others=[];
+  var ch=null, stream=null, peers={}, joined=false, muted=false, ref=0, helloTimers=[], others=[], early={};
 
   function GChan(name,onmsg){
     var topic='realtime:grp-'+String(name).replace(/[^A-Za-z0-9_-]/g,'_'), c={ws:null,ok:false,dead:false,hb:null,q:[]};
@@ -1342,7 +1596,7 @@ function mapLink(){
   }
   function mkPeer(id,name){
     var pc=new RTCPeerConnection(ICE), au=document.createElement('audio'); au.autoplay=true; au.setAttribute('playsinline',''); $('grpAudio').appendChild(au);
-    var p=peers[id]={pc:pc,name:name||'',pend:[],audio:au,ok:false,dt:null};
+    var p=peers[id]={pc:pc,name:name||'',pend:early[id]||[],audio:au,ok:false,dt:null}; delete early[id];
     if(stream) stream.getTracks().forEach(function(t){ pc.addTrack(t,stream); });
     pc.onicecandidate=function(e){ if(e.candidate) send({t:'ice',to:id,c:e.candidate.toJSON?e.candidate.toJSON():e.candidate}); };
     pc.ontrack=function(e){ var st=(e.streams&&e.streams[0])?e.streams[0]:new MediaStream([e.track]); if(au.srcObject!==st) au.srcObject=st; var pl=au.play(); if(pl&&pl.catch) pl.catch(function(){}); };
@@ -1355,16 +1609,22 @@ function mapLink(){
     render(); return p;
   }
   async function offerTo(id,name){
-    try{ var p=mkPeer(id,name); var o=await p.pc.createOffer(); await p.pc.setLocalDescription(o); send({t:'offer',to:id,sdp:{type:o.type,sdp:o.sdp}}); }
+    try{ var p=mkPeer(id,name); var o=await p.pc.createOffer(); await p.pc.setLocalDescription(o);
+      var w=await E2E.sealSig(id,{type:o.type,sdp:o.sdp},pairCode,'goffer'); if(peers[id]!==p) return;
+      send({t:'offer',to:id,sdp:w.sdp}); }
     catch(e){ drop(id); }
   }
   async function answerFrom(o){
+    var p=null;
     try{
+      var r=await E2E.openSig(o.from,o.sdp,pairCode,'goffer'); if(!joined) return;
       if(peers[o.from]) drop(o.from);
-      var p=mkPeer(o.from,o.name); await p.pc.setRemoteDescription({type:'offer',sdp:o.sdp.sdp});
+      p=mkPeer(o.from,o.name); await p.pc.setRemoteDescription({type:'offer',sdp:r.sdp.sdp});
       var q=p.pend; p.pend=[]; q.forEach(function(c){ p.pc.addIceCandidate(c).catch(function(){}); });
-      var a=await p.pc.createAnswer(); await p.pc.setLocalDescription(a); send({t:'answer',to:o.from,sdp:{type:a.type,sdp:a.sdp}});
-    }catch(e){ drop(o.from); }
+      var a=await p.pc.createAnswer(); await p.pc.setLocalDescription(a);
+      var w=await E2E.sealSig(o.from,{type:a.type,sdp:a.sdp},pairCode,'ganswer'); if(peers[o.from]!==p) return;
+      send({t:'answer',to:o.from,sdp:w.sdp});
+    }catch(e){ if(!p||peers[o.from]===p) drop(o.from); }
   }
   function onMsg(o){
     if(!joined||!o||o.from===DEV) return;
@@ -1373,8 +1633,12 @@ function mapLink(){
     switch(o.t){
       case 'hello': if(p) return; if(DEV<o.from) offerTo(o.from,o.name); else if(!o.r) send({t:'hello',r:1,to:o.from}); break;
       case 'offer': answerFrom(o); break;
-      case 'answer': if(p&&p.pc.signalingState==='have-local-offer'){ if(o.name) p.name=o.name; p.pc.setRemoteDescription({type:'answer',sdp:o.sdp.sdp}).then(function(){ var q=p.pend; p.pend=[]; q.forEach(function(c){ p.pc.addIceCandidate(c).catch(function(){}); }); }).catch(function(){ drop(o.from); }); } break;
-      case 'ice': if(p){ if(p.pc.remoteDescription&&p.pc.remoteDescription.type) p.pc.addIceCandidate(o.c).catch(function(){}); else p.pend.push(o.c); } break;
+      case 'answer': if(p&&p.pc.signalingState==='have-local-offer'&&!p.ab){ p.ab=1; if(o.name) p.name=o.name;
+          E2E.openSig(o.from,o.sdp,pairCode,'ganswer').then(function(r){ if(peers[o.from]!==p) return;
+            return p.pc.setRemoteDescription({type:'answer',sdp:r.sdp.sdp}).then(function(){ var q=p.pend; p.pend=[]; q.forEach(function(c){ p.pc.addIceCandidate(c).catch(function(){}); }); }); })
+          .catch(function(){ if(peers[o.from]===p) drop(o.from); }); } break;
+      case 'ice': if(p){ if(p.pc.remoteDescription&&p.pc.remoteDescription.type) p.pc.addIceCandidate(o.c).catch(function(){}); else p.pend.push(o.c); }
+        else { var eb=early[o.from]||(early[o.from]=[]); if(eb.length<80) eb.push(o.c); } break;
       case 'bye': drop(o.from); break;
     }
   }
@@ -1396,7 +1660,7 @@ function mapLink(){
     Object.keys(peers).forEach(drop);
     if(stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream=null; }
     var c=ch; ch=null; setTimeout(function(){ try{ c.close(); }catch(e){} },400);
-    joined=false; window.__roomOn=false; render(); pairPush();
+    joined=false; window.__roomOn=false; early={}; render(); pairPush();
   }
   window.addEventListener('pagehide',function(){ if(joined) send({t:'bye',to:'*'}); });
   window.roomUpdate=function(ms){
