@@ -599,7 +599,7 @@ function mapLink(){
   function uid(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); }
   var AUTO_ANSWER=false; /* false = le téléphone sonne chez l'appelé et il décroche (Décrocher / Refuser) ; true = décrochage automatique */
   var AR_UNK='الطرف الآخر / L’autre personne';
-  function newState(){ return {st:'idle',peer:'',name:'',sid:'',role:'',pc:null,stream:null,pend:[],muted:false,chan:null,ringT:null,tmo:null,resend:null,tick:null,t0:0,disc:null,video:false,hasCam:false,camOff:false,facing:'user',rv:false,note:''}; }
+  function newState(){ return {st:'idle',peer:'',name:'',sid:'',role:'',pc:null,stream:null,pend:[],muted:false,chan:null,ringT:null,tmo:null,resend:null,tick:null,t0:0,disc:null,video:false,hasCam:false,camOff:false,facing:'user',rv:false,note:'',spk:false}; }
   var S=newState(), perm=null, seen={}, seenN=0, wl=null, actx=null, ref=0;
 
   /* ===== Limite appel vidéo : 5 minutes par utilisateur et par jour ===== */
@@ -719,6 +719,7 @@ function mapLink(){
     else {
       if(S.st==='live'){ s.className='t'; s.textContent=liveTxt(); } else s.textContent=sub||'⏳ جارٍ الربط… / Liaison…';
       bx.appendChild(btn('mu'+(S.muted?' m':''),S.video?(S.muted?'🔇':'🎙️'):(S.muted?'🔇 Réactiver':'🎙️ كتم / Muet'),toggleMute));
+      bx.appendChild(btn('mu'+(S.spk?' m':''),S.video?(S.spk?'🔊':'🔈'):(S.spk?'🔊 مكبر ✓ / HP':'🔈 مكبر / HP'),toggleSpk));
       if(S.video&&S.hasCam){ bx.appendChild(btn('mu'+(S.camOff?' m':''),S.camOff?'🚫':'📷',toggleCam)); bx.appendChild(btn('mu','🔄',flip)); }
       bx.appendChild(btn('no','إنهاء / Raccrocher',hang));
     }
@@ -728,6 +729,31 @@ function mapLink(){
     $('vcWho').textContent=msg; $('vcSub').textContent=''; $('vcSub').className=''; $('vcBtns').innerHTML=''; c.className=''; c.style.display='block';
     clearTimeout(flash.t); flash.t=setTimeout(function(){ if(S.st==='idle') c.style.display='none'; },3500);
   }
+  /* sortie audio : écouteur (par défaut pour l'appel audio) ou haut-parleur */
+  var OUT_EAR=/earpiece|receiver|handset|[ée]couteur|combin[ée]|سماعة/i, OUT_SPK=/speaker|haut.?parleur|loud|مكبر/i;
+  async function pickOut(spk){
+    try{
+      if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices) return null;
+      var ds=(await navigator.mediaDevices.enumerateDevices()).filter(function(d){ return d.kind==='audiooutput'; });
+      var re=spk?OUT_SPK:OUT_EAR, d=ds.find(function(x){ return re.test(x.label||''); });
+      return d?d.deviceId:null;
+    }catch(e){ return null; }
+  }
+  async function applyOut(){
+    if(S.st==='idle') return;
+    var a=$('vcAudio'), spk=!!S.spk, routed=false;
+    /* iPhone / Safari : la session "play-and-record" envoie le son vers l'écouteur */
+    try{ if(navigator.audioSession) navigator.audioSession.type=spk?'auto':'play-and-record'; }catch(e){}
+    /* Chrome / Android / PC : choisir la sortie si le navigateur la propose */
+    if(a.setSinkId){
+      var id=await pickOut(spk);
+      if(id===null&&spk) id='';            /* haut-parleur = sortie par défaut */
+      if(id!==null){ try{ await a.setSinkId(id); routed=true; }catch(e){} }
+    }
+    /* secours : si l'écouteur n'est pas sélectionnable, son discret (téléphone à l'oreille) */
+    try{ a.volume=(spk||routed)?1:0.3; }catch(e){}
+  }
+  function toggleSpk(){ S.spk=!S.spk; applyOut(); ui(); toast(S.spk?'🔊 مكبر الصوت مفعّل / Haut-parleur activé':'🔈 السماعة / Écouteur',1800); }
   function toggleMute(){ S.muted=!S.muted; if(S.stream) S.stream.getAudioTracks().forEach(function(t){ t.enabled=!S.muted; }); ui(); }
   function toggleCam(){ S.camOff=!S.camOff; if(S.stream) S.stream.getVideoTracks().forEach(function(t){ t.enabled=!S.camOff; }); ui(); }
   async function flip(){
@@ -806,7 +832,8 @@ function mapLink(){
     if(S.pc){ S.pc.onconnectionstatechange=null; S.pc.onicecandidate=null; S.pc.ontrack=null; try{ S.pc.close(); }catch(e){} }
     if(S.stream){ S.stream.getTracks().forEach(function(t){ t.stop(); }); }
     if(S.chan&&S.chan!==perm) S.chan.close();
-    try{ $('vcAudio').srcObject=null; $('vcRemote').srcObject=null; $('vcLocal').srcObject=null; }catch(e){}
+    try{ $('vcAudio').srcObject=null; $('vcRemote').srcObject=null; $('vcLocal').srcObject=null; $('vcAudio').volume=1; }catch(e){}
+    try{ if(navigator.audioSession){ navigator.audioSession.type='playback'; navigator.audioSession.type='auto'; } }catch(e){}
     S=newState(); dropWL(); ui(); if(msg) flash(msg);
   }
   function hang(){
@@ -825,7 +852,7 @@ function mapLink(){
     var r={stream:null,video:false}, noMic=false; try{ r=await getMedia(!!video); }catch(e){ noMic=true; }
     if(S.st!=='idle'){ if(r.stream) r.stream.getTracks().forEach(function(t){ t.stop(); }); return; }
     S.st='calling'; S.role='caller'; S.peer=dev; S.name=String(name||'').trim(); S.sid=uid(); S.stream=r.stream; S.myName=myName||'';
-    S.video=r.video; S.hasCam=r.video; S.note=noMic?'(بدون ميكروفون / sans micro)':((video&&!r.video)?'(caméra indisponible)':'');
+    S.video=r.video; S.hasCam=r.video; S.spk=!!r.video; S.note=noMic?'(بدون ميكروفون / sans micro)':((video&&!r.video)?'(caméra indisponible)':'');
     $('vcLocal').srcObject=r.video?r.stream:null;
     S.chan=Chan(dev,onSig); ui(); takeWL(); ringStart('out');
     var ring=function(){ tx(dev,{t:'ring',name:S.myName,v:S.video?1:0,lord:isLord()?1:0}); };
@@ -853,7 +880,7 @@ function mapLink(){
     if(seen[o.i]) return; seen[o.i]=1; if(++seenN>3000){ seen={}; seenN=0; seen[o.i]=1; }
     if(o.t==='ring'){
       if(S.st!=='idle'){ if(o.sid!==S.sid) tx(o.from,{t:'busy',sid:o.sid},perm); return; }
-      S.st='ringing'; S.role='callee'; S.peer=o.from; S.sid=o.sid; S.name=String(o.name||'').trim(); S.chan=perm; S.video=!!o.v; S.lordCall=!!o.lord;
+      S.st='ringing'; S.role='callee'; S.peer=o.from; S.sid=o.sid; S.name=String(o.name||'').trim(); S.chan=perm; S.video=!!o.v; S.spk=!!o.v; S.lordCall=!!o.lord;
       if(S.video&&vqLeft()<=0){ S.video=false; S.vqNo=1; }
       if(AUTO_ANSWER){ ui(); var _sid=o.sid; setTimeout(function(){ if(S.st==='ringing'&&S.sid===_sid) accept(); },400); }
       else { ringStart('in'); ui(); }
@@ -888,6 +915,7 @@ function mapLink(){
     pc.ontrack=function(e){
       var st=(e.streams&&e.streams[0])?e.streams[0]:new MediaStream([e.track]);
       var a=$('vcAudio'); if(a.srcObject!==st) a.srcObject=st;
+      applyOut();
       if(e.track.kind==='video'){ var rv=$('vcRemote'); rv.srcObject=st; S.rv=true; var pv=rv.play(); if(pv&&pv.catch) pv.catch(function(){}); ui(); }
       var p=a.play(); if(p&&p.catch) p.catch(function(){ $('vcTap').style.display='block'; });
     };
